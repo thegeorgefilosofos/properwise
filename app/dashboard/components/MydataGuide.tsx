@@ -104,7 +104,7 @@ export default function MydataGuide({ defaultOpen = false }: { defaultOpen?: boo
             style={{ display: 'grid', gap: T.sp.md, minWidth: 0, borderRadius: T.radius.inner }}>
             {/* Η ΑΠΕΙΚΟΝΙΣΗ: όλες στο ίδιο κελί, οπότε το ύψος είναι της ψηλότερης και δεν αλλάζει. */}
             <figure style={{ margin: 0, display: 'grid', gap: T.sp.sm, minWidth: 0 }}>
-              <div style={{ display: 'grid', alignItems: 'center', padding: T.sp.lg, borderRadius: T.radius.inner, background: 'var(--surface-sunken)', border: '1px solid var(--border-subtle)', minWidth: 0 }}>
+              <div style={{ display: 'grid', alignItems: 'center', borderTop: '1px solid var(--hairline)', padding: '16px 0', minWidth: 0 }}>
                 {GUIDE_STEPS.map((s, i) => (
                   <div key={s.id} aria-hidden={i !== at} style={layer(i === at)}><MydataGuideArt id={s.id as ArtId} alt={s.alt} /></div>
                 ))}

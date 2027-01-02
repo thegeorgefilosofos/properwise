@@ -47,7 +47,7 @@ const SCAN_EN = {
   unsure: 'The scan isn’t sure about the type. Check it.',
   saved: 'Filed',
   scanNew: 'Scan another',
-  bulkAll: 'File all the properties',
+  bulkAll: 'File them all',
   openIn: (tab: string) => `Open in ${tab}`,
   otherFile: 'Another file',
   file: 'Document',

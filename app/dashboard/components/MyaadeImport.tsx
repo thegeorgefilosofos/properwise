@@ -395,7 +395,7 @@ export default function MyaadeImport({ userId, limit, onUpgrade, onClose, onSave
               {review.writesTotal ? (M ? M.foundEnfia(review.yearN, review.totalN as number) : ` και ΕΝΦΙΑ ${review.yearN}: ${fe(review.totalN as number)}`) : ''}
             </h3>
 
-            <section id="mya-act" aria-label={M ? (isE9 ? M.docE9 : M.docAct) : isE9 ? 'Το Ε9' : 'Η πράξη ΕΝΦΙΑ'} style={{ border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: T.sp.lg, background: 'var(--bg-elevated)', display: 'flex', flexDirection: 'column', gap: T.sp.md }}>
+            <section id="mya-act" aria-label={M ? (isE9 ? M.docE9 : M.docAct) : isE9 ? 'Το Ε9' : 'Η πράξη ΕΝΦΙΑ'} style={{ borderTop: '1px solid var(--hairline)', padding: `${T.sp.lg}px 0`, display: 'flex', flexDirection: 'column', gap: T.sp.md }}>
               <div style={{ display: 'flex', gap: T.sp.sm, alignItems: 'center' }}>
                 <span style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)' }}>{M ? (isE9 ? M.docE9Year(doc.year ?? null) : M.docAct) : isE9 ? `Το Ε9${doc.year ? ` του ${doc.year}` : ''}` : 'Η πράξη ΕΝΦΙΑ'}</span>
                 {doc.corrective && <Badge tone="info">{M ? M.corrective : 'Διορθωτική'}</Badge>}

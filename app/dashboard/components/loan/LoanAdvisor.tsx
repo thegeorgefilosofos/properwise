@@ -123,7 +123,7 @@ export function LoanAdvisor({
           ══════════════════════════════════════════════════════════════ */}
           {/* ── Insight της ημέρας ── */}
           {insight&&(
-            <div style={{display:'flex',alignItems:'flex-start',gap: 12,padding:'12px 16px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderLeft:'3px solid var(--border-default)',borderRadius: T.radius.popup}}>
+            <div style={{display:'flex',alignItems:'flex-start',gap: 12,borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
               <svg aria-hidden="true" className="po-lead-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7c.6.5 1 1.3 1 2.1v.2h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0012 2z"/></svg>
               <p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.55,fontFamily: T.font.sans}}>{insight}</p>
             </div>
@@ -267,7 +267,7 @@ export function LoanAdvisor({
           {spitiPanelShown && (
             // Το σήμα οφέλους μπαίνει ΜΟΝΟ όσο το πρόγραμμα δέχεται αιτήσεις:
             // «50% άτοκο» δίπλα σε κλειστό πρόγραμμα διαβάζεται ως «προλαβαίνεις».
-            <MiniSection title={spitiClosed ? (LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ') : (LN ? LN.spitiMouIiFor : 'Σπίτι μου ΙΙ: επιλεξιμότητα')} badges={spitiMouOpen(today) ? <span style={{fontSize: 'var(--fs-xs)',padding:'2px 8px',borderRadius: T.radius.chip,background:'var(--accent-dim)',border:'1px solid var(--border-accent)',color:'var(--accent)',fontWeight:600,fontFamily: T.font.sans}}>{LN ? LN.n50InterestFree(fpRate(SPITI_MOU_FUNDING.interestFreeShare * 100)) : '50% άτοκο'}</span> : undefined}>
+            <MiniSection title={spitiClosed ? (LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ') : (LN ? LN.spitiMouIiFor : 'Σπίτι μου ΙΙ: επιλεξιμότητα')} badges={spitiMouOpen(today) ? <span style={{fontSize: 'var(--fs-xs)',color: 'var(--text-secondary)',fontWeight:600,fontFamily: T.font.sans}}>{LN ? LN.n50InterestFree(fpRate(SPITI_MOU_FUNDING.interestFreeShare * 100)) : '50% άτοκο'}</span> : undefined}>
               {LN && <p lang="en" style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily: T.font.sans,marginBottom:8}}>{LN.programsGreek}</p>}
               {(panel => LN ? <div lang="el">{panel}</div> : panel)(<SpitiMouPanel
                 amount={LA} propertyValue={cs.propertyValue} years={Y} bankRatePct={cs.effectiveRate}
@@ -399,7 +399,7 @@ export function LoanAdvisor({
                       {item.l}{item.when?<span style={{color:'var(--text-tertiary)',fontWeight:400}}>, {item.when}</span>:null}
                     </span>}
                     body={<span style={{color:'var(--text-tertiary)'}}>{item.reason}</span>}
-                    right={item.badge?<span style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-secondary)',background:'var(--bg-elevated)',padding:'2px 8px',borderRadius: T.radius.chip,whiteSpace:'nowrap' as const}}>{item.badge}</span>:null}
+                    right={item.badge?<span style={{fontSize: 'var(--fs-sm)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-secondary)',whiteSpace:'nowrap' as const}}>{item.badge}</span>:null}
                   />
                 ))}
               </div>
@@ -424,8 +424,8 @@ export function LoanAdvisor({
                 <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}>
                   <div style={{minWidth:0}}>
                     <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom: 4}}>
-                      <span style={{fontSize: 'var(--fs-xs)',padding:'2px 8px',borderRadius: T.radius.chip,background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',color:'var(--text-secondary)',fontWeight:600,fontFamily: T.font.sans,letterSpacing:'0.02em'}}>{LN ? LN.bestChoice : 'Καλύτερη επιλογή'}</span>
-                      {topRec.spitiMouApplied&&<span style={{fontSize: 'var(--fs-xs)',padding:'2px 8px',borderRadius: T.radius.chip,background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',color:'var(--text-secondary)',fontWeight:500,fontFamily: T.font.sans}}>{LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ'}</span>}
+                      <span style={{fontSize: 'var(--fs-sm)',color:'var(--text-secondary)',fontWeight:600,fontFamily: T.font.sans,letterSpacing:'0.02em'}}>{LN ? LN.bestChoice : 'Καλύτερη επιλογή'}</span>
+                      {topRec.spitiMouApplied&&<span style={{fontSize: 'var(--fs-sm)',color:'var(--text-secondary)',fontWeight:500,fontFamily: T.font.sans}}>{LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ'}</span>}
                     </div>
                     {/* Η ΕΝΕΡΓΕΙΑ ΔΙΠΛΑ ΣΤΟ ΟΝΟΜΑ ΤΗΣ ΤΡΑΠΕΖΑΣ. Από κάτω, μετά την
                         αιτιολόγηση, το κουμπί άνοιγε τρίτη σειρά και η κάρτα
@@ -485,7 +485,7 @@ export function LoanAdvisor({
                          στοιχισμένα από το `margin-left: auto` που έχουν ήδη. */
                       style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap: 8,padding:'10px 13px',background:'var(--bg-surface)',border:`1px solid ${on?'var(--border-default)':'var(--border-subtle)'}`,borderRadius:10,opacity:r.eligible?1:0.6,transition:'border-color 0.15s',cursor:r.eligible?'pointer':'default'}}>
                       <span style={{fontSize: 'var(--fs-base)',fontWeight:600,fontFamily: T.font.sans,color:'var(--text-primary)',minWidth:0}}>{r.bankName||(LN ? LN.bank : 'Τράπεζα')}</span>
-                      {r.spitiMouApplied&&<span style={{flexShrink:0,fontSize: 'var(--fs-xs)',padding:'2px 7px',borderRadius: T.radius.chip,background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',color:'var(--text-secondary)',fontWeight:500,fontFamily: T.font.sans}}>{LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ'}</span>}
+                      {r.spitiMouApplied&&<span style={{flexShrink:0,fontSize: 'var(--fs-sm)',color:'var(--text-secondary)',fontWeight:500,fontFamily: T.font.sans}}>{LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ'}</span>}
                       <div style={{marginLeft:'auto',flexShrink:0,display:'flex',alignItems:'baseline',gap:12}}>
                         <span style={{fontSize:12,color:'var(--text-tertiary)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap' as const}}>{fmtEur(r.monthlyPayment)}{LN ? LN.month2 : '/μήνα'}</span>
                         <span style={{fontSize:14,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:on?'var(--accent)':'var(--text-primary)',fontWeight:700,lineHeight:1,transition:'color 0.15s',minWidth:52,textAlign:'right' as const}}>{fmtPct(r.effectiveRatePct)}</span>

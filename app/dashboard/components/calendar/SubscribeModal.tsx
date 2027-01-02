@@ -84,7 +84,7 @@ export function SubscribeModal({ token, propertyId, onClose }: { token:string|nu
         {/* Η ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΓΙΑ ΤΟΝ ΠΡΟΣΩΠΙΚΟ ΣΥΝΔΕΣΜΟ ΕΦΥΓΕ ΑΠΟ ΕΔΩ: λέγεται
             πλέον δίπλα στον ίδιο τον σύνδεσμο, όπου την αφορά. Εδώ μένουν μόνο
             οι οδηγίες για όποιον προτιμά τη χειροκίνητη διαδρομή. */}
-        <div style={{ display:'flex', gap:8, padding:'10px 12px', background:'var(--accent-soft)', border:'1px solid var(--accent-border)', borderRadius:T.radius.inner }}>
+        <div style={{ display:'flex', gap:8, padding: '10px 0', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
           <Info size={15} color="var(--accent)" className="po-lead-ico"/>
           <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-secondary)', lineHeight:1.5, margin:0, fontFamily: T.font.sans }}>{C ? C.sub.manual : 'Με το χέρι στο Google Calendar: «Άλλα ημερολόγια», μετά «Από URL» και επικόλλησε τον σύνδεσμο.'}</p>
         </div>

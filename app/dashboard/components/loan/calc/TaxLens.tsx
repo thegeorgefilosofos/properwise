@@ -75,7 +75,7 @@ export function TaxLens({
             </div>) })()}
             {/* Η απαλλαγή αφαιρεί ποσό από τη βάση, δεν είναι κατώφλι: πάνω από το
                 όριο φορολογείται μόνο το υπερβάλλον, οπότε η εξοικονόμηση μένει. */}
-            {loanType==='first_home'&&!isCommercial&&<div style={{padding:'10px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.chip}}><p title={LN ? LN.fmaPropertyTransferTax22 : 'ΦΜΑ: Φόρος Μεταβίβασης Ακινήτου'} style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',fontFamily: T.font.sans,fontWeight:500}}>{PV<=fmaEx
+            {loanType==='first_home'&&!isCommercial&&<div style={{borderTop: '1px solid var(--hairline)', padding: '8px 0' }}><p title={LN ? LN.fmaPropertyTransferTax22 : 'ΦΜΑ: Φόρος Μεταβίβασης Ακινήτου'} style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',fontFamily: T.font.sans,fontWeight:500}}>{PV<=fmaEx
               ? (LN ? LN.youQualifyForThe(fmtEur(transferTaxOn(PV))) : `Δικαιούσαι πλήρη απαλλαγή ΦΜΑ: γλιτώνεις ${fmtEur(transferTaxOn(PV))}.`)
               : (LN ? LN.theExemptionCoversThe(fmtEur(fmaEx), fmtEur(PV-fmaEx), fmtEur(transferTaxOn(PV)-fmaOwed)) : `Η απαλλαγή καλύπτει τα πρώτα ${fmtEur(fmaEx)}: φόρο πληρώνεις μόνο για τα ${fmtEur(PV-fmaEx)} πάνω από αυτά και γλιτώνεις ${fmtEur(transferTaxOn(PV)-fmaOwed)}.`)}</p></div>}
           </div>
@@ -95,7 +95,7 @@ export function TaxLens({
                   <span style={{fontSize:14,fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:700}}>{b.rate}</span>
                 </div>
               ))}
-              <div style={{marginTop:10,padding:'11px 12px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius:10}}>
+              <div style={{marginTop:10,borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
                 {/* ΤΟ ΕΝΟΙΚΙΟ ΤΟΥ ΥΠΟΛΟΓΙΣΜΟΥ ΓΡΑΦΕΤΑΙ ΣΤΗΝ ΟΘΟΝΗ. */}
                 <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,lineHeight:1.6,marginBottom:10}}>
                   {LN ? LN.hypotheticalYearlyRent : 'Υποθετικό ετήσιο ενοίκιο: '}<strong style={{color:'var(--text-primary)'}}>{fmtEur(renInc)}</strong>. {rentAssumptionText}

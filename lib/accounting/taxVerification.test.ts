@@ -232,7 +232,8 @@ const SCALES: { name: string; brackets: TaxBracket[]; oracle: (x: number) => num
     const st30 = incomeStatement({ regime: 'business', businessForm: 'sole', grossIncome: base, taxpayerAge: 28 })
     ok(`νέος26-30 άρθρο15 @${base}`, near(st30.incomeTax, round2(oracleYouth30(base))))
     const stNew = incomeStatement({ regime: 'business', businessForm: 'sole', grossIncome: base, firstThreeYears: true })
-    ok(`νέος-επαγ. άρθρο15 @${base}`, near(stNew.incomeTax, round2(oracleNewPro(base))))
+    // Άρθρο 29 §2 ΚΦΕ: ο μισός συντελεστής μόνο με ετήσια ακαθάριστα έως 10.000€.
+    ok(`νέος-επαγ. άρθρο15 @${base}`, near(stNew.incomeTax, round2((base <= 10000 ? oracleNewPro : oracleBusiness)(base))))
     // Η επιλογή κλίμακας ανά ηλικία είναι σωστή.
     ok(`επιλογή κλίμακας @${base}`, art15BracketsForAge(23) === YOUTH_UP_TO_25_BRACKETS_2026 && art15BracketsForAge(28) === YOUTH_26_30_BRACKETS_2026)
   }

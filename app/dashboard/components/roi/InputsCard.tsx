@@ -115,7 +115,7 @@ export function InputsCard({
             <NumberInput label={RO ? RO.platformCommission : 'Προμήθεια πλατφόρμας'} value={stFee} onChange={setStFee} suffix="%" max={100} labelInfo={<TermInfo term={RO ? RO.platformCommission : 'Προμήθεια πλατφόρμας'} text={G.platform_fee} />} />
           </div>
           {!empty && y.grossYield > MAX_ST_GROSS_YIELD_WARN && (
-            <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+            <div style={{ marginTop: 12, borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
               <p style={{ margin: 0, fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: SANS, lineHeight: 1.5 }}>{RO ? RO.theGrossYieldComes : 'Η μεικτή απόδοση προκύπτει '}<strong style={{ color: 'var(--text-primary)' }}>{fp(y.grossYield)}</strong>{RO ? RO.unusuallyHighInStrong : ', ασυνήθιστα υψηλή. Σε ισχυρές τουριστικές αγορές μπορεί να είναι πραγματική· διαφορετικά έλεγξε την αξία και τη μέση τιμή ανά νύχτα.'}</p>
             </div>
           )}

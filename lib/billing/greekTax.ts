@@ -279,7 +279,8 @@ export const YOUTH_26_30_BRACKETS_2026: TaxBracket[] = [
   { from: 60000, to: Infinity, rate: 0.44 },
 ];
 
-// Νέος επαγγελματίας (πρώτη τριετία, άρθρο 29 §1): πρώτο κλιμάκιο 4,5% (μισό του 9%).
+// Νέος επαγγελματίας (πρώτη τριετία, άρθρο 29 §2): πρώτο κλιμάκιο 4,5% (μισό του 9%), με
+// ακαθάριστα έως 10.000€. Το όριο το κρίνει το lib/accounting/businessScale.ts.
 export const NEW_PROFESSIONAL_BRACKETS_2026: TaxBracket[] = [
   { from: 0,     to: 10000,    rate: 0.045 },
   { from: 10000, to: 20000,    rate: 0.20 },

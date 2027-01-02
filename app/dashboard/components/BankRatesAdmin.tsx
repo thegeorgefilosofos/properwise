@@ -164,7 +164,7 @@ export default function BankRatesAdmin({ onSaved }:{
             </p>
           )}
           {held.length>0 && (
-            <div style={{border:'1px solid var(--warning-border)',background:'var(--warning-soft)',borderRadius: T.radius.inner,padding:'10px 12px',display:'flex',flexDirection:'column',gap:4}}>
+            <div style={{borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0',display:'flex',flexDirection:'column',gap:4}}>
               <p style={{fontSize: 'var(--fs-note)',fontWeight:600,color:'var(--text-primary)',fontFamily: T.font.sans}}>Μεταβολές που περιμένουν δεύτερη επιβεβαίωση</p>
               {held.map((c,i)=>(
                 <p key={i} style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans}}>

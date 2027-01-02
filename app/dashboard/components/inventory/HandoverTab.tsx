@@ -240,7 +240,7 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
         <Btn variant="secondary" onClick={()=>setMode('list')}>{IV ? IV.back2 : 'Πίσω'}</Btn>
       </div>
       {fromTenant&&(
-        <div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',background:'var(--accent-soft)',border:'1px solid var(--accent-border)',borderRadius:T.radius.inner}}>
+        <div style={{display:'flex',alignItems:'center',gap:10,padding: '10px 0',borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>{IV ? IV.prefilledFromTheTenant : 'Προσυμπληρώθηκε από την καρτέλα ενοικιαστή για '}<strong style={{color:'var(--text-primary)'}}>{fromTenant}</strong>{IV ? IV.checkEachItemS : '. Έλεγξε την κατάσταση κάθε αντικειμένου πριν αποθηκεύσεις.'}</p>
         </div>
@@ -339,7 +339,7 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
                 </div>
                 {h.notes&&<p style={{margin:'8px 0 0',marginBottom:bad>0?12:0,fontSize:'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.5,whiteSpace:'pre-line',overflowWrap:'anywhere'}}>{h.notes}</p>}
                 {bad>0&&(
-                  <div style={{padding:'8px 12px',background:'var(--negative-dim)',borderRadius: T.radius.chip,border:'1px solid var(--negative-border)'}}>
+                  <div style={{padding: '8px 0',borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
                     {snap.filter(s=>s.condition_at_handover==='Κακή'||s.condition_at_handover==='Εκτός Λειτουργίας').map((s,i)=>(
                       <div key={i} style={{display:'flex',justifyContent:'space-between',fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans,padding:'2px 0'}}>
                         <span>{s.name}</span><span style={{color:'var(--negative)'}}>{show.cond(s.condition_at_handover)}{s.condition_notes?`, ${s.condition_notes}`:''}</span>

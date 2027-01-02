@@ -163,7 +163,7 @@ export function AdvisoryCard({
                   είναι inline-flex κεντραρισμένο, χωρίς πλήρες πλάτος. */}
               <button onClick={()=>setOpenAdvisory(open?null:a.id)} aria-expanded={open} className="acc-toggle po-hov-fill" style={{ width:'100%', flex: open ? 'none' : 1, display:'flex', alignItems:'flex-start', gap:12, padding:'14px 16px', border:'none', cursor:'pointer', textAlign:'left', fontFamily: T.font.sans }} >
                 <div style={{ flex:1, minWidth:0 }}>
-                  <span style={{ display:'inline-flex', alignItems:'center', height:20, padding:'0 9px', borderRadius: T.radius.xs, background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', fontSize: 'var(--fs-xs)', fontWeight:600, letterSpacing:'0.5px', textTransform:'uppercase', color:'var(--text-tertiary)' }}>{W ? W.tone[a.tone] : ADVISORY_TONE[a.tone]}</span>
+                  <span style={{ display:'inline-flex', alignItems:'center', height:20, padding:'0 9px', borderRadius: T.radius.xs, background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', fontSize: 'var(--fs-xs)', fontWeight:600, letterSpacing:'0.5px', color:'var(--text-tertiary)' }}>{W ? W.tone[a.tone] : ADVISORY_TONE[a.tone]}</span>
                   <p style={{ fontSize:14, fontWeight:600, color:'var(--text-primary)', margin:'7px 0 0', lineHeight:1.35 }} lang={W ? 'el' : undefined}>{a.title}</p>
                 </div>
                 {/* Η ΕΤΙΚΕΤΑ ΚΑΙ Ο ΤΙΤΛΟΣ ΞΕΚΙΝΟΥΝ ΠΑΝΩ, ΤΟ ΒΕΛΟΣ ΜΕΝΕΙ ΣΤΟ ΚΕΝΤΡΟ. Με όλα
@@ -412,15 +412,15 @@ export function CashFlowFold({ cashOpen, setCashOpen, cash, year, maxCash }: Pic
       <div style={{ display:'flex', alignItems:'center', gap:14, paddingBottom:8, marginBottom:4, borderBottom:'1px solid var(--border-subtle)' }}>
         <span style={{ width:104, flexShrink:0 }}/>
         <div style={{ flex:1, display:'flex', alignItems:'center', gap:10, minWidth:0 }}>
-          <span style={{ flex:1, textAlign:'right', display:'inline-flex', alignItems:'center', justifyContent:'flex-end', gap:6, fontSize: 'var(--fs-xs)', fontWeight:600, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>
+          <span style={{ flex:1, textAlign:'right', display:'inline-flex', alignItems:'center', justifyContent:'flex-end', gap:6, fontSize: 'var(--fs-xs)', fontWeight:600, color:'var(--text-tertiary)', fontFamily: T.font.sans }}>
             <span style={{ width:8, height:8, borderRadius: T.radius.hair, background:'var(--series-out)' }}/>{W ? W.out : 'Έξοδα'}
           </span>
           <span style={{ width:1, flexShrink:0 }}/>
-          <span style={{ flex:1, display:'inline-flex', alignItems:'center', gap:6, fontSize: 'var(--fs-xs)', fontWeight:600, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>
+          <span style={{ flex:1, display:'inline-flex', alignItems:'center', gap:6, fontSize: 'var(--fs-xs)', fontWeight:600, color:'var(--text-tertiary)', fontFamily: T.font.sans }}>
             <span style={{ width:8, height:8, borderRadius: T.radius.hair, background:'var(--series-in)' }}/>{W ? W.in : 'Έσοδα'}
           </span>
         </div>
-        <span style={{ width:110, flexShrink:0, textAlign:'right', fontSize: 'var(--fs-xs)', fontWeight:600, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{W ? W.net : 'Καθαρή ροή'}</span>
+        <span style={{ width:110, flexShrink:0, textAlign:'right', fontSize: 'var(--fs-xs)', fontWeight:600, color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{W ? W.net : 'Καθαρή ροή'}</span>
       </div>
       <div style={{ display:'flex', flexDirection:'column' }}>
         {cash.map((c,i)=>{ const net=c.income-c.expense; const empty=!c.income&&!c.expense; return (
@@ -518,7 +518,7 @@ export function TrialBalanceFold({ balanceOpen, setBalanceOpen, trial, year, jTo
                   από μόνος του, ενώ στο πλέγμα η ετικέτα ήταν αριστερά. */}
               <tr className="is-total" style={{ background:'var(--bg-elevated)' }}>
                 <td/>
-                <th scope="row" style={{ textAlign:'left', borderTop:'1px solid var(--border-default)', fontSize: 'var(--fs-xs)', fontWeight:700, color:'var(--text-primary)', textTransform:'uppercase', letterSpacing:'0.05em' }}>{W ? W.totalsRow : 'Σύνολα'}</th>
+                <th scope="row" style={{ textAlign:'left', borderTop:'1px solid var(--border-default)', fontSize: 'var(--fs-xs)', fontWeight:700, color:'var(--text-primary)',  }}>{W ? W.totalsRow : 'Σύνολα'}</th>
                 <td className="num" style={{ fontWeight:700 }}>{eur(jTotals.debit)}</td>
                 <td className="num" style={{ fontWeight:700 }}>{eur(jTotals.credit)}</td>
                 <td className="num" style={{ fontSize: 'var(--fs-xs)', fontWeight:600, color:jTotals.balanced?'var(--text-tertiary)':'var(--negative)' }}>

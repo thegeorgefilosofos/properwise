@@ -17491,7 +17491,15 @@ var ENFIA_FLOOR_COEF = {
   // Ο 5ος ΕΧΕΙ ΔΙΚΟ ΤΟΥ ΚΛΕΙΔΙ (27/12/2026). Στον κύριο φόρο είναι 1,02 όπως ο 4ος,
   // στην αξία του άρθρου 6 όμως ο 4ος έχει 1,15 και ο 5ος 1,20 (`taxableValueArt6`).
   fifth: 1.02,
-  fifth_plus: 1.03
+  fifth_plus: 1.03,
+  // ═══ ΜΟΝΟΚΑΤΟΙΚΙΑ: 1,02 ΑΝΤΙ ΓΙΑ ΣΥΝΤΕΛΕΣΤΗ ΟΡΟΦΟΥ (01/01/2027) ════════════════════
+  // «Συντελεστής Ορόφου δεν εφαρμόζεται στα ειδικά κτίρια και τις μονοκατοικίες» και
+  // «Προκειμένου για μονοκατοικία, εφαρμόζεται Συντελεστής Μονοκατοικίας (Σ. Μον.), ο
+  // οποίος ορίζεται σε ένα κόμμα μηδέν δύο (1,02)»: άρθρο 11 Ενότητα Α΄ παρ. 2 περ. δ΄ και
+  // ε΄ ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025 σελ. 3231. Οι δύο αποκλείονται μεταξύ τους, οπότε
+  // η μονοκατοικία είναι μία ακόμη επιλογή του ίδιου πεδίου. Χρεωνόταν ως ισόγειο
+  // διαμέρισμα: 100 τ.μ., 1.500€/τ.μ., 26+ ετών έβγαζαν 282,80€ αντί για 288,46€.
+  house: 1.02
 };
 var ENFIA_FACADE_COEF = [1, 1.01, 1.02];
 var ENFIA_DEFAULT_FACADES = 1;
@@ -17587,10 +17595,12 @@ var ENFIA_REDUCTIONS = [
   { key: "insurance", label: "Ασφαλισμένη κατοικία", pct: 20, pctOver: { above: 5e5, pct: 10 }, note: "20% (αξία ≤500.000€) ή 10% (>500.000€), κάλυψη σεισμού+πυρκαγιάς+πλημμύρας ≥3 μήνες" }
 ];
 var ART6_FLOOR = {
-  under1_5: { basement: 0.6, ground: 0.9, first: 1, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
-  under3: { basement: 0.6, ground: 1.2, first: 1.1, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
-  under5: { basement: 0.6, ground: 1.25, first: 1.15, second: 1.1, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
-  from5: { basement: 0.6, ground: 1.3, first: 1.2, second: 1.15, third: 1.15, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 }
+  // `house`: το άρθρο 6 δεν έχει δικό του συντελεστή για τη μονοκατοικία, μόνο «τον όροφο
+  // που βρίσκεται το κτίσμα». Χωρίς όροφο μετρά ως ισόγειο· με όροφο στην καρτέλα, εκείνος.
+  under1_5: { house: 0.9, basement: 0.6, ground: 0.9, first: 1, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
+  under3: { house: 1.2, basement: 0.6, ground: 1.2, first: 1.1, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
+  under5: { house: 1.25, basement: 0.6, ground: 1.25, first: 1.15, second: 1.1, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
+  from5: { house: 1.3, basement: 0.6, ground: 1.3, first: 1.2, second: 1.15, third: 1.15, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 }
 };
 var ART6_AREA = [
   { upTo: 25, coef: 1.05 },
@@ -17752,7 +17762,8 @@ var ENFIA_FLOOR_EN = {
   third: "3rd floor",
   fourth: "4th floor",
   fifth: "5th floor",
-  fifth_plus: "6th floor or higher"
+  fifth_plus: "6th floor or higher",
+  house: "Detached house"
 };
 function enfiaAgeChoicesEn(taxYear) {
   const yrs = enfiaOldBuildingYears(taxYear);
@@ -17819,7 +17830,7 @@ var ENFIA_EN = {
   surcharge: (t2) => `Surcharge (property above ${t2})`,
   reduction: (pct2, b) => `Automatic reduction ${pct2}${b ? ` (property up to ${b})` : ""}`,
   notIncludedLead: "What it doesn’t include.",
-  notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or special features such as a detached house, a second frontage, a commercial street or surplus land. The value is worked out for an apartment with one frontage on a residential street. Eligibility for a reduction or exemption is confirmed by an accountant.`,
+  notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or special features such as a second frontage, a commercial street or surplus land. The value is worked out for one frontage on a residential street, and a detached house counts as ground floor. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: "It is an estimate to give you the order of magnitude, not tax advice.",
   caption: (n, year) => n === 1 ? `The ${year} installment` : `The ${n} installments of ${year}`,
   upcoming: "Upcoming installments",
@@ -18180,8 +18191,11 @@ function parseAmount(text) {
   const cut = Math.max(t2.lastIndexOf(","), t2.lastIndexOf("."));
   let intPart = t2, decPart = "";
   if (cut >= 0) {
-    const after = t2.slice(cut + 1);
-    if (after.length >= 1 && after.length <= 2 && /^\d+$/.test(after)) {
+    const after = t2.slice(cut + 1), before = t2.slice(0, cut);
+    const only = !/[.,]/.test(before);
+    const both = !before.includes(t2[cut]) && /[.,]/.test(before);
+    const thousands = only && after.length === 3 && /^[1-9]\d{0,2}$/.test(before);
+    if (/^\d+$/.test(after) && (after.length <= 2 || both || only && !thousands)) {
       intPart = t2.slice(0, cut);
       decPart = after;
     }
@@ -18831,9 +18845,13 @@ function presumptiveDeductionRateForYear(year, rentsPaidViaBank = true, monthWei
   return PRESUMPTIVE_DEDUCTION_RATE * (1 - bankReceiptPenaltyShare(year, monthWeights));
 }
 function cashReceiptTaxCost(gross, year, brackets) {
-  const cash = rentalIncomeTax(gross * (1 - presumptiveDeductionRateForYear(year, false)), brackets);
-  const bank = rentalIncomeTax(gross * (1 - presumptiveDeductionRateForYear(year, true)), brackets);
-  return cash - bank;
+  const taxAt = (viaBank) => cents(rentalIncomeTax(presumptiveSplit(gross, presumptiveDeductionRateForYear(year, viaBank)).taxable, brackets));
+  return cents(taxAt(false) - taxAt(true));
+}
+function presumptiveSplit(gross, rate) {
+  const g = cents(gross);
+  const deduction = cents(g * rate);
+  return { gross: g, deduction, taxable: cents(g - deduction) };
 }
 
 // lib/energy/tariff.ts
@@ -18963,7 +18981,8 @@ function renovationCredit(i) {
   const eligible = cents(services + materialsCounted);
   const cap = renovationCap(i.ownershipPct);
   const total = Math.min(eligible, cap);
-  const perYear = cents(total / RENO_39B_YEARS);
+  const even = cents(total / RENO_39B_YEARS);
+  const perYear = even * (RENO_39B_YEARS - 1) > total ? Math.floor(total / RENO_39B_YEARS * 100) / 100 : even;
   const shares = Array.from({ length: RENO_39B_YEARS }, (_, k) => k < RENO_39B_YEARS - 1 ? perYear : cents(total - perYear * (RENO_39B_YEARS - 1)));
   if (!i.yearTaxes) return { materialsCounted, eligible, cap, total, perYear, shares };
   const byYear = i.yearTaxes.slice(0, RENO_39B_YEARS).map((t2, k) => renovationYearReduction(shares[k], t2));
@@ -18992,10 +19011,14 @@ function parseIso(s) {
   return { y, m: mo, d };
 }
 var finite2 = (n) => typeof n === "number" && Number.isFinite(n) ? n : 0;
+function loanMonths(years) {
+  const y = finite2(years);
+  return y > 0 ? Math.max(1, Math.round(y * 12)) : 0;
+}
 function monthlyPayment(amount3, annualRatePct, years) {
   const a = finite2(amount3), y = finite2(years), rate = finite2(annualRatePct);
   if (a <= 0 || y <= 0) return 0;
-  const n = Math.round(y * 12);
+  const n = loanMonths(y);
   if (rate === 0) return a / n;
   const r = rate / 100 / 12;
   return a * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
@@ -19003,7 +19026,7 @@ function monthlyPayment(amount3, annualRatePct, years) {
 function loanCalendarYear(input, year) {
   const none = { payments: 0, paid: 0, interest: 0, principal: 0 };
   const amount3 = finite2(input.amount);
-  const totalMonths = Math.round(finite2(input.years) * 12);
+  const totalMonths = loanMonths(input.years);
   if (amount3 <= 0 || totalMonths <= 0 || !Number.isFinite(year)) return none;
   const a = parseIso(input.startDate);
   const start = a ? a.y * 12 + (a.m - 1) : (year - 1) * 12 + 11;
@@ -19286,7 +19309,7 @@ function loanRate(i) {
 function mortgagePlan(amount3, ratePct, years) {
   const a = Number.isFinite(amount3) && amount3 > 0 ? amount3 : 0;
   const y = Number.isFinite(years) && years > 0 ? years : 0;
-  const months = Math.round(y * 12);
+  const months = loanMonths(y);
   const monthly = monthlyPayment(a, ratePct, y);
   const r = Number.isFinite(ratePct) ? ratePct / 100 / 12 : 0;
   const schedule = [];
@@ -21755,26 +21778,25 @@ function powerInput(v) {
 var pos2 = (n) => isFinite(n) && n > 0 ? n : 0;
 function marginalTaxOn(taxable, otherTaxable, year) {
   const brackets = rentalBracketsForYear(year);
-  return rentalIncomeTax(otherTaxable + pos2(taxable), brackets) - rentalIncomeTax(pos2(otherTaxable), brackets);
+  return Number((rentalIncomeTax(otherTaxable + pos2(taxable), brackets) - rentalIncomeTax(pos2(otherTaxable), brackets)).toFixed(6));
 }
 function propertyYield(input) {
   const months = Math.min(12, Math.max(0, Math.round(input.monthsRented)));
-  const gross = pos2(input.monthlyRent) * months;
   const value = pos2(input.value);
   const enfia = pos2(input.enfia);
   const expenses = pos2(input.expenses);
   const other = pos2(input.otherRentalIncome);
   const brackets = rentalBracketsForYear(input.year);
   const rate = presumptiveDeductionRateForYear(input.year, input.viaBank);
-  const taxable = gross * (1 - rate);
-  const otherTaxable = other * (1 - rate);
+  const { gross, deduction, taxable } = presumptiveSplit(pos2(input.monthlyRent) * months, rate);
+  const otherTaxable = presumptiveSplit(other, rate).taxable;
   const tax = roundHalfUp(marginalTaxOn(taxable, otherTaxable, input.year), 2);
   const net = roundHalfUp(gross - tax - enfia - expenses, 2);
   const grossYield = value > 0 ? gross / value : null;
   const netYield = value > 0 ? net / value : null;
   return {
     gross,
-    deduction: gross - taxable,
+    deduction,
     taxable,
     tax,
     enfia,
@@ -21866,16 +21888,15 @@ function rentTaxFigures(monthly, months, year, viaBank) {
   const m = Math.max(0, monthly);
   const n = Math.min(RENT_MAX_MONTHS, Math.max(0, Math.round(months)));
   const brackets = rentalBracketsForYear(year);
-  const gross = m * n;
   const rate = presumptiveDeductionRateForYear(year, viaBank);
-  const taxable = gross * (1 - rate);
+  const { gross, deduction, taxable } = presumptiveSplit(m * n, rate);
   const tax = roundHalfUp(rentalIncomeTax(taxable, brackets), 2);
   return {
     gross,
     taxable,
     tax,
     months: n,
-    deduction: gross - taxable,
+    deduction,
     net: roundHalfUp(gross - tax, 2),
     marginal: marginalRate(taxable, brackets),
     // ΤΟ ΠΟΣΟΣΤΟ ΜΕΤΡΙΕΤΑΙ ΣΤΟ ΕΝΟΙΚΙΟ, ΟΧΙ ΣΤΟ ΦΟΡΟΛΟΓΗΤΕΟ. Ο «πραγματικός
@@ -21914,9 +21935,9 @@ function spreadNights(nights, season = "even") {
 }
 function longTermSide(monthlyRent) {
   const gross = cents4(pos3(monthlyRent) * 12);
-  const taxable = gross * (1 - PRESUMPTIVE_DEDUCTION_RATE);
+  const { deduction, taxable } = presumptiveSplit(gross, PRESUMPTIVE_DEDUCTION_RATE);
   const tax = cents4(rentalIncomeTax(taxable));
-  return { gross, deduction: cents4(gross - taxable), taxable: cents4(taxable), tax, net: cents4(gross - tax) };
+  return { gross, deduction, taxable, tax, net: cents4(gross - tax) };
 }
 function shortTermSide(i, occupancyPct = i.occupancyPct) {
   const nights = Math.round(Math.min(100, pos3(occupancyPct)) / 100 * NIGHTS_PER_YEAR + 1e-9);
@@ -21924,7 +21945,7 @@ function shortTermSide(i, occupancyPct = i.occupancyPct) {
   const gross = cents4(nights * price);
   const levy = cents4(climateLevyForNights(spreadNights(nights, i.season), i.sqm, i.isHouse));
   const guestTotal = cents4(gross + levy);
-  const taxable = gross * (1 - PRESUMPTIVE_DEDUCTION_RATE);
+  const { deduction, taxable } = presumptiveSplit(gross, PRESUMPTIVE_DEDUCTION_RATE);
   const tax = cents4(rentalIncomeTax(taxable));
   const platformFee = cents4(gross * (pos3(i.platformFeePct) / 100));
   const running = cents4(nights * pos3(i.costPerNight) + 12 * pos3(i.fixedPerMonth));
@@ -21934,8 +21955,8 @@ function shortTermSide(i, occupancyPct = i.occupancyPct) {
     guestTotal,
     levy,
     gross,
-    deduction: cents4(gross - taxable),
-    taxable: cents4(taxable),
+    deduction,
+    taxable,
     tax,
     municipalTax,
     platformFee,
@@ -22101,6 +22122,24 @@ var REGULATED = [
     checkedAt: null,
     toolReadAt: "2027-01-01",
     recheck: "Όρια και συντελεστές της κλίμακας του άρθρου 15 παρ. 1 ΚΦΕ (σήμερα όπως τη διατύπωσε το άρθρο 4 ν. 5355/2026, ΦΕΚ Α΄ 188/13.11.2026), μαζί με τις περ. β΄ έως στ΄: συντελεστές ανά εξαρτώμενα τέκνα (ART15_SECOND_BRACKET_CHILD_RATES, ART15_THIRD_BRACKET_CHILD_RATES, ART15_ZERO_RATE_CHILDREN), νέοι και αγρότες (ART15_FARMER_ZERO_FROM)."
+  },
+  {
+    // Άρθρο 29 παρ. 2 ΚΦΕ (ν. 4172/2013, ΦΕΚ Α΄ 167/23.07.2013): «για τα τρία (3) πρώτα έτη
+    // άσκησης της δραστηριότητάς τους ο φορολογικός συντελεστής του πρώτου κλιμακίου …
+    // μειώνεται κατά πενήντα τοις εκατό (50%), εφόσον το ετήσιο ακαθάριστο εισόδημά τους από
+    // επιχειρηματική δραστηριότητα δεν υπερβαίνει τις δέκα χιλιάδες (10.000) ευρώ».
+    // Άρθρο 28Γ παρ. 1 ΚΦΕ (άρθρο 17 ν. 5073/2023, ΦΕΚ Α΄ 204/11.12.2023): «Τα άρθρα 28Α και
+    // 28Β δεν εφαρμόζονται για τα τρία (3) πρώτα έτη». Διαβάστηκαν 01.01.2027 ΑΠΟ ΕΡΓΑΛΕΙΟ
+    // (pdftotext) στα δύο PDF του Εθνικού Τυπογραφείου.
+    id: "first-three-years",
+    label: "Πρώτη τριετία ατομικής επιχείρησης: μισός συντελεστής και ελάχιστο εισόδημα",
+    where: "lib/accounting/businessScale.ts",
+    validFrom: "2026-01-01",
+    validTo: null,
+    source: "https://api.et.gr/apiFEK/1/2013/167/pdf",
+    checkedAt: null,
+    toolReadAt: "2027-01-01",
+    recheck: "Άρθρο 29 παρ. 2 ΚΦΕ: μένει το 50% και το όριο των 10.000€ ακαθάριστων; Άρθρο 28Γ παρ. 1: μένουν τα τρία έτη χωρίς ελάχιστο εισόδημα και οι μειώσεις 2/3 και 1/3 στο τέταρτο και πέμπτο έτος;"
   },
   {
     id: "self-employed-min-income",
@@ -23124,7 +23163,7 @@ var GUIDES = [
     // 13.11.2026: σύντομη απάντηση, δύο ακόμη παραδείγματα, νόμοι με σύνδεσμο.
     // 07.12.2026: τα όρια πληθυσμού της απαλλαγής από τον ΕΝΦΙΑ 2027 (2.000 και
     // 2.200, άρθρο 15 ν. 5355/2026).
-    updated: "2027-01-01",
+    updated: "2027-01-02",
     tools: ["/ypologismos-enfia"],
     topic: "enfia",
     rules: ["enfia-coefficients", "enfia-thresholds", "enfia-relief-criteria"]

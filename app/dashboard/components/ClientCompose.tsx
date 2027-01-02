@@ -213,7 +213,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
             // ── Αποτέλεσμα αποστολής ────────────────────────────────────────
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                <div style={{ width: 34, height: 34, borderRadius: T.radius.pill, background: (summary?.failed ? 'var(--warning-soft)' : 'var(--positive-soft)'), border: `1px solid ${summary?.failed ? 'var(--warning-border)' : 'var(--positive-border)'}`, color: summary?.failed ? 'var(--warning)' : 'var(--positive)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>✓</div>
+                <svg aria-hidden="true" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={summary?.failed ? 'var(--warning)' : 'var(--positive)'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, alignSelf: 'flex-start', marginTop: 4 }}><path d="M20 6 9 17l-5-5" /></svg>
                 <div>
                   <div style={{ ...TT.h2 }}>{G ? G.sent : 'Στάλθηκε'}</div>
                   <div style={{ ...TT.bodySm }}>{summary?.sent || 0}{G ? G.sent2 : ' στάλθηκαν'}{summary?.failed ? (G ? G.failed(summary.failed) : ` · ${summary.failed} απέτυχαν`) : ''}</div>
@@ -264,7 +264,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
                             <span style={{ width: 18, height: 18, borderRadius: T.radius.xs, flexShrink: 0, border: `1.5px solid ${on ? 'var(--accent)' : 'var(--border-default)'}`, background: on ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               {on && <svg aria-hidden="true" width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="var(--accent-text)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>}
                             </span>
-                            <span style={{ width: 26, height: 26, borderRadius: T.radius.chip, flexShrink: 0, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', color: 'var(--accent)', fontWeight: 700, fontSize: 'var(--fs-xs)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{initials(c.full_name)}</span>
+                            <span style={{ width: 24, height: 24, flexShrink: 0, color: 'var(--text-secondary)', fontWeight: 700, fontSize: 'var(--fs-xs)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{initials(c.full_name)}</span>
                             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
                               <span style={{ display: 'block', fontSize: 'var(--fs-base)', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.full_name}</span>
                               <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.email}</span>
@@ -287,7 +287,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
                 </div>
 
                 {aiOpen && (
-                  <div style={{ border: '1px solid var(--accent-border)', background: 'var(--accent-soft)', borderRadius: T.radius.popup, padding: 14, marginBottom: 12 }}>
+                  <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '14px 0', marginBottom: 12 }}>
                     <div style={{ ...TT.bodySm, marginBottom: 8 }}>{G ? G.tellMeBrieflyWhat : 'Πες μου με λίγα λόγια τι θέλεις να πεις· θα το γράψω επαγγελματικά.'}</div>
                     <Dictation multiline value={aiBrief} onChange={setAiBrief} style={{ marginBottom: 10 }}>
                       <textarea aria-label={G ? G.whatTheMessageShould : 'Τι θέλεις να λέει το μήνυμα'} value={aiBrief} onChange={e => setAiBrief(e.target.value)} rows={2}
@@ -311,7 +311,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
                 </div>
               </div>
 
-              {err && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '10px 14px' }}>{err}</div>}
+              {err && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0' }}>{err}</div>}
             </>
           )}
       </>

@@ -47,7 +47,7 @@ ok('η ενέργεια ανοίγει την εισαγωγή, όχι τον ο
 
 // ── 4. Η σάρωση: Ε9 και ΕΝΦΙΑ συνεχίζουν στη μαζική, με το ίδιο αρχείο ────
 ok('η σάρωση αναγνωρίζει Ε9 και ΕΝΦΙΑ ως πηγή μαζικής', route.includes("scanKind !== 'e9' && scanKind !== 'enfia'") && scan.includes('offersBulk(kind?.value, file, sniffOutcome) && onBulkImport'));
-ok('η οθόνη επιτυχίας δίνει «Καταχώρησε όλα τα ακίνητα»', scan.includes("'Καταχώρησε όλα τα ακίνητα', go: () => bulk(file)"));
+ok('η οθόνη επιτυχίας δίνει «Καταχώρησε όλα»', scan.includes("'Καταχώρησε όλα', go: () => bulk(file)"));
 ok('η σελίδα περνά το αρχείο της σάρωσης στην εισαγωγή', /onBulkImport=\{\(file, fromScan\)=>\{ closeQuickAdd\(\); setScanBackFile\(null\); openMyaade\(file, fromScan \?\? null\); \}\}/.test(page));
 ok('η εισαγωγή δέχεται έτοιμο αρχείο', /initialFile=\{myaadeFile \?\? undefined\}/.test(page) && importer.includes('initialFile?: File;'));
 ok('το έτοιμο αρχείο διαβάζεται αφού φορτωθούν τα ακίνητα', importer.includes('known === null || loadFailed || left === 0) return;'));

@@ -2,9 +2,9 @@
   "_": "Αποτύπωμα των τιμών κάθε αρχείου κανόνων και η δήλωση της τελευταίας αλλαγής τους. Το ελέγχει το scripts/guard-corrections-log.mjs· τι γράφεται εδώ, το λέει η κεφαλή του.",
   "files": {
     "lib/billing/enfia.ts": {
-      "values": "9b01b6adbbdc21a1",
+      "values": "fdff992dfed6318a",
       "because": "correction",
-      "migration": "20261227150000_oi_diorthoseis_enfia_kai_e9_xoris_email.sql"
+      "migration": "20270101120000_oi_diorthoseis_ton_ypologiston.sql"
     },
     "lib/billing/greekTax.ts": {
       "values": "ded0b391b04ce2d4",

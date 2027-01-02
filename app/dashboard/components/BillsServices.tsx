@@ -195,7 +195,7 @@ export default function BillsServices({ propertyId, userId = '' }: Props) {
       </div>
       {link?.url && (
         <a href={link.url} target="_blank" rel="noopener noreferrer"
-          style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, fontFamily: T.font.sans, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.pill, padding: '3px 10px', whiteSpace: 'nowrap' as const }}>
+          style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-primary)', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 600, fontFamily: T.font.sans, whiteSpace: 'nowrap' as const }}>
           {link.text}
         </a>
       )}
@@ -296,7 +296,7 @@ export default function BillsServices({ propertyId, userId = '' }: Props) {
           λογαριασμός». Ο μέσος όρος μετρά μόνο τους γνωστούς. ══ */}
       <div style={card}>
         {secHdr('Δημοτικά τέλη', originNote || undefined)}
-        <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: 14, marginBottom: 14, border: '1px solid var(--border-subtle)' }}>
+        <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', marginBottom: 14 }}>
           <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10, fontFamily: T.font.sans, lineHeight: 1.5 }}>
             Πάρε έναν λογαριασμό ρεύματος και γράψε δύο ποσά. Από εκεί και πέρα κάθε μήνας υπολογίζεται μόνος του.
           </div>
@@ -416,7 +416,7 @@ export default function BillsServices({ propertyId, userId = '' }: Props) {
               <TextInput dictation   label="Σημειώσεις"         value={s.cleaningNotes} onChange={v => upd({ cleaningNotes: v })} placeholder="κάθε Τετάρτη"/>
             </div>
             {cleaningM > 0 && (
-              <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '10px 14px', fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, border: '1px solid var(--border-subtle)' }}>
+              <div style={{ borderTop: '1px solid var(--hairline)', padding: '8px 0', fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
                 Μηνιαίο: <strong style={{ color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{fe(cleaningM)}</strong>
                 {s.cleaningHours && s.cleaningCostPerVisit && parseFloat(s.cleaningHours) > 0 && (
                   <span style={{ marginLeft: 14 }}>Ωριαίο: <strong style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{fe(parseFloat(s.cleaningCostPerVisit) / parseFloat(s.cleaningHours))} / ώρα</strong></span>
@@ -475,7 +475,7 @@ export default function BillsServices({ propertyId, userId = '' }: Props) {
               <TextInput dictation  label="Σημειώσεις"        value={s.acNotes}      onChange={v => upd({ acNotes: v })}      placeholder="Κάθε Απρίλιο"/>
             </div>
             {s.acServiceCost && s.acUnits && parseFloat(s.acServiceCost) > 0 && (
-              <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '10px 14px', fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, border: '1px solid var(--border-subtle)' }}>
+              <div style={{ borderTop: '1px solid var(--hairline)', padding: '8px 0', fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
                 Ετήσιο σέρβις: <strong style={{ color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{fe((parseFloat(s.acServiceCost) || 0) * (parseInt(s.acUnits) || 1))}</strong>
                 <span style={{ marginLeft: 14 }}>Μηνιαία αναγωγή: <strong style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{fe((parseFloat(s.acServiceCost) || 0) * (parseInt(s.acUnits) || 1) / 12)}</strong></span>
               </div>
@@ -517,7 +517,7 @@ export default function BillsServices({ propertyId, userId = '' }: Props) {
       {/* ── Άλλες Υπηρεσίες ──────────────────────────────────────────────── */}
       <div style={card}>
         {secHdr('Άλλες υπηρεσίες')}
-        <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: 14, marginBottom: 14, border: '1px solid var(--border-subtle)' }}>
+        <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', marginBottom: 14 }}>
           {/* Πέντε πεδία και μια ενέργεια ήταν τρία μικρά πάνω, δύο πλατιά κάτω
               και ένα κουμπί στριμωγμένο στην άκρη: τρία διαφορετικά πλάτη στο
               ίδιο κουτί. Μία σειρά, ίσα μοιρασμένη, η ενέργεια τελευταία. */}

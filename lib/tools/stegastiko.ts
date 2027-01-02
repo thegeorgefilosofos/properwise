@@ -19,7 +19,7 @@
 //      ημερομηνία δεν βγαίνει από εδώ: η σελίδα δεν δείχνει ποτέ επιτόκιο ως
 //      τρέχον αν δεν ξέρει από πότε είναι.
 // ═══════════════════════════════════════════════════════════════════════════
-import { monthlyPayment, loanCalendarYear } from '@/lib/loans/progress'
+import { monthlyPayment, loanCalendarYear, loanMonths } from '@/lib/loans/progress'
 import { effectiveRate } from '@/lib/loans/shape'
 import { affordability, type AffordabilityResult } from '@/lib/loans/affordability'
 import { ECB_SERIES, isStale, catalogEntry, type MarketKey, type Provenance } from '@/lib/market/ecb'
@@ -116,7 +116,7 @@ export function hasMortgageTerm(years: number): boolean {
 export function mortgagePlan(amount: number, ratePct: number, years: number): MortgagePlan {
   const a = Number.isFinite(amount) && amount > 0 ? amount : 0
   const y = Number.isFinite(years) && years > 0 ? years : 0
-  const months = Math.round(y * 12)
+  const months = loanMonths(y)
   const monthly = monthlyPayment(a, ratePct, y)
   const r = Number.isFinite(ratePct) ? ratePct / 100 / 12 : 0
 

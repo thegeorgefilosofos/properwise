@@ -1128,14 +1128,13 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           ))}
 
           {/* ── Ο ΥΠΟΛΟΓΙΣΜΟΣ ΤΗΣ ΔΟΣΗΣ ───────────────────────────────────
-              Ένα ένθετο πλαίσιο με δύο πλευρές: αριστερά τι δίνεις, δεξιά τι
+              Μία σειρά με δύο πλευρές: αριστερά τι δίνεις, δεξιά τι
               βγαίνει. Το τοκοχρεολύσιο δεν ξαναγράφεται εδώ — έρχεται από το
               lib/loans, που είναι η πηγή αλήθειας για κάθε δόση. Και οι
               παραδοχές του δεν είναι πια λεζάντα τριών σειρών από κάτω: είναι
               κυκλάκι δίπλα στον αριθμό που τις χρησιμοποιεί. */}
           <div style={{
-            marginTop: T.sp.xl, padding: 16, borderRadius: T.radius.inner,
-            background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+            marginTop: T.sp.sm, paddingTop: 16, borderTop: '1px solid var(--hairline)',
           }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20, flexWrap: 'wrap' }}>
               <div style={{ width: 180 }}>

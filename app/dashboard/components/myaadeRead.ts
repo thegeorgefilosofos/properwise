@@ -37,8 +37,8 @@ export const wrongDoc = (reason: string): Failure => ({ code: 'wrong_doc', title
 function photoFailure(error: string | undefined, text: string | undefined): Failure {
   if (error === 'quota') return { code: 'quota', title: 'Έφτασες το όριο σαρώσεων', hint: text || 'Ανέβασε το PDF: διαβάζεται στη συσκευή.' };
   if (error === 'format') return { code: 'format', title: 'Δεν διαβάζεται αυτό το αρχείο', hint: text || WANT_DOC };
-  if (error === 'big') return { code: 'big_photo', title: 'Πολύ μεγάλη φωτογραφία', hint: 'Τράβηξέ τη ξανά ή ανέβασε το PDF.' };
-  if (error === 'unreadable') return { code: 'unreadable', title: 'Η φωτογραφία δεν διαβάστηκε', hint: 'Τράβηξέ τη ξανά, ίσια και με καλό φως, ή ανέβασε το PDF.' };
+  if (error === 'big') return { code: 'big_photo', title: 'Πολύ μεγάλη φωτογραφία', hint: 'Τράβηξέ την ξανά ή ανέβασε το PDF.' };
+  if (error === 'unreadable') return { code: 'unreadable', title: 'Η φωτογραφία δεν διαβάστηκε', hint: 'Τράβηξέ την ξανά, ίσια και με καλό φως, ή ανέβασε το PDF.' };
   return { code: 'unavailable', title: 'Η ανάγνωση δεν είναι διαθέσιμη τώρα', hint: 'Δοκίμασε ξανά σε λίγο ή ανέβασε το PDF.' };
 }
 

@@ -78,7 +78,7 @@ export function ScanErrorNote({ error, text, hint }: { error: DocScanError; text
   const LN = useAppEn('loan')
   if (!error) return null
   return (
-    <div style={{ padding: '11px 14px', background: 'var(--negative-dim)', border: '1px solid var(--negative-border)', borderRadius: 10 }}>
+    <div style={{ padding: '11px 0', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
       <p style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
         {LN ? (error === 'big' ? LN.scanBig(MAX_SCAN_MB) : LN.scanErrors[error]) : text || SCAN_ERROR_TEXT[error]}{hint ? ` ${hint}` : ''}
       </p>
@@ -404,7 +404,7 @@ export default function LoanDocScan({ banks, euribor, defaultPropertyValue, onAp
           )}
 
           {best ? (
-            <div style={{ padding: '16px 18px', background: 'var(--accent-dim)', border: '1px solid var(--border-accent)', borderRadius: T.radius.card }}>
+            <div style={{ padding: '16px 0', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                 <div style={{ minWidth: 0 }}>
                   <p style={{ ...TT.label, color: 'var(--accent)', marginBottom: 4 }}>{LN ? LN.suggestedLoan : 'Προτεινόμενο δάνειο'}</p>

@@ -191,7 +191,7 @@ export const INFO_GLYPH = 15;
 export function InfoGlyph() {
   return (
     <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: INFO_GLYPH, height: INFO_GLYPH, borderRadius: T.radius.pill, border: '1px solid var(--border-default)', color: 'var(--text-tertiary)', flexShrink: 0, boxSizing: 'border-box' }}>
-      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 8h.01M11 12h1v4h1" /></svg>
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M6.5 3.6h.01M6.5 6.1v3.6" /></svg>
     </span>
   );
 }

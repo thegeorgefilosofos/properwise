@@ -340,14 +340,14 @@ export default function TrustPage() {
             {/* ΠΛΑΤΗ ΑΠΟ ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ. Η περιγραφή παίρνει πάνω από τη μισή θήκη,
                 περίπου 58 χαρακτήρες, για να στοιχίζεται πέρα πέρα χωρίς τρύπες·
                 ο τόπος όσο η μεγαλύτερη ετικέτα του. Κάτω από τα 640 ο πίνακας γίνεται κάρτες. */}
-            <table className="po-table tbl-fixed" style={{ '--tbl-fs': '14px', '--tbl-min': '660px' }}>
+            <table className="po-table tbl-fixed" style={{ '--tbl-fs': '14px', '--tbl-min': '0px' }}>
               {/* Η λεζάντα επαναλάμβανε τον τίτλο της ενότητας ακριβώς από πάνω:
                   μένει για τον αναγνώστη οθόνης, που ακούει τον πίνακα χωρίς αυτόν. */}
               <caption className="sr-only">Πάροχοι που επεξεργάζονται δεδομένα</caption>
               <colgroup>
-                <col style={{ width: '22%' }} />
-                <col style={{ width: '56%' }} />
-                <col style={{ width: '22%' }} />
+                <col style={{ width: '24%' }} />
+                <col style={{ width: '52%' }} />
+                <col style={{ width: '24%' }} />
               </colgroup>
               <thead>
                 <tr>

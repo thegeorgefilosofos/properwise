@@ -403,9 +403,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
       {org?.upgrade_requested_at && (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
-          background: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
-          borderRadius: T.radius.inner, padding: '10px 16px',
-        }}>
+          borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
           <span style={{ flex: 1, minWidth: 200, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>{AC ? AC.aMemberAskedYou : 'Ένα μέλος σου ζήτησε αναβάθμιση συνδρομής.'}</span>
           <Btn variant="secondary" onClick={clearUpgrade}>{AC ? AC.gotIt : 'Το είδα'}</Btn>
         </div>

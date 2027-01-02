@@ -158,7 +158,7 @@ export const folderMime = mimeIn(FOLDER_TYPES, FOLDER_EXT);
 export function unreadableFormat(file: { type?: string; name?: string }): string {
   if (scanMime(file)) return '';
   if (/hei[cf]/i.test(`${file.type || ''} ${file.name || ''}`)) {
-    return 'Οι φωτογραφίες HEIC δεν διαβάζονται ακόμη. Τράβηξέ τη από εδώ με την κάμερα ή αποθήκευσέ τη ως JPG.';
+    return 'Οι φωτογραφίες HEIC δεν διαβάζονται ακόμη. Τράβηξέ την από εδώ με την κάμερα ή αποθήκευσέ την ως JPG.';
   }
   return 'Διαβάζονται φωτογραφίες JPG, PNG ή WebP και αρχεία PDF.';
 }
@@ -479,7 +479,7 @@ export async function scanPhotoList(file: File, purpose: AiPurpose, text: string
     if (out && out.base64.length * 0.75 <= SCAN_MAX_SEND_BYTES) { sent = out; break; }
   }
   if (!sent) {
-    if (heic) return { error: 'format', errorText: 'Η φωτογραφία HEIC δεν ανοίγει σε αυτόν τον περιηγητή. Αποθήκευσέ τη ως JPG ή ανέβασε το PDF.' };
+    if (heic) return { error: 'format', errorText: 'Η φωτογραφία HEIC δεν ανοίγει σε αυτόν τον περιηγητή. Αποθήκευσέ την ως JPG ή ανέβασε το PDF.' };
     if (file.size > SCAN_MAX_SEND_BYTES) return { error: 'big' };
     try { sent = await readFile(file); } catch { return { error: 'unreadable' }; }
   }

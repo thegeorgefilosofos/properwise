@@ -2,7 +2,7 @@
 // Sources: δελτία επιτοκίων κάθε τράπεζας (source_url ανά γραμμή), greece20.gov.gr, ypen.gov.gr, ΑΑΔΕ, bankofgreece.gr, ECB
 
 import { rentalIncomeTax, RENTAL_TAX_SUMMARY_2026, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax'
-import { presumptiveDeductionRateForYear } from '@/lib/billing/consolidate'
+import { presumptiveDeductionRateForYear, presumptiveSplit } from '@/lib/billing/consolidate'
 import { fe, fp } from '@/components/tokens';
 import { SPITI_MOU, SPITI_MOU_3, spitiMou3Line } from '@/lib/loans/recommend'
 import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as S3, spitiMou3TermLines } from '@/lib/loans/spitiMou3'
@@ -667,7 +667,7 @@ export function calcRentalTax(annualRental:number):number {
  *  τραπεζικής είσπραξης ισχύει για μισθώματα από 1.7.2027, οπότε μετράει η
  *  χρήση: προεπιλογή η τρέχουσα. */
 export function taxableRental(annualRental:number, rentsPaidViaBank=true, taxYear:number=athensParts().year):number {
-  return Math.max(0, annualRental) * (1 - presumptiveDeductionRateForYear(taxYear, rentsPaidViaBank))
+  return presumptiveSplit(Math.max(0, annualRental), presumptiveDeductionRateForYear(taxYear, rentsPaidViaBank)).taxable
 }
 
 export const fmtEur=(n:number)=>fe(n)

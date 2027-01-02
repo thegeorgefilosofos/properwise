@@ -577,7 +577,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                         βλέπει τι είναι η Νόα, πόσο κοστίζει και πού ενεργοποιείται,
                         αντί να το ανακαλύψει γράφοντας μια ερώτηση που δεν θα απαντηθεί. */}
                     {assistantLocked && (
-                      <div style={{ padding: '14px 16px', borderRadius: T.radius.inner, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <div style={{ padding: '14px 0', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                         <div style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--accent)' }}>{E ? E.planTitle : `Πακέτο «${PLANS.owner.name}»`}</div>
                         {/* Η ΤΙΜΗ ΣΕ ΔΙΚΗ ΤΗΣ ΓΡΑΜΜΗ. Μέσα στην πρόταση, «4,99€» και «30» είναι
                             λέξεις που δεν κόβονται και σε πάνελ 300 εικονοστοιχείων η στοίχιση

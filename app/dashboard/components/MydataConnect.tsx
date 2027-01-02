@@ -100,7 +100,7 @@ function StateMark({ tone }: { tone: StateTone }) {
   if (t.glyph === 'spin') return <span aria-hidden="true" style={{ width: 20, height: 20, flexShrink: 0, display: 'inline-grid', placeItems: 'center' }}><Busy /></span>;
   const path = t.glyph === 'check' ? 'M3.5 8.2l2.8 2.8 6-6.2' : t.glyph === 'alert' ? 'M8 4v5M8 11.6v.4' : t.glyph === 'clock' ? 'M8 4.6V8l2.2 1.6' : 'M4.8 8h6.4';
   return (
-    <span aria-hidden="true" style={{ width: 20, height: 20, flexShrink: 0, borderRadius: T.radius.pill, display: 'inline-grid', placeItems: 'center', background: t.bg, border: `1px solid ${t.border}`, color: t.fg }}>
+    <span aria-hidden="true" style={{ width: 20, height: 20, flexShrink: 0, display: 'inline-grid', placeItems: 'center', color: t.fg }}>
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
         {t.glyph === 'clock' && <circle cx="8" cy="8" r="5.6" strokeWidth="1.5" />}
         <path d={path} />
@@ -112,9 +112,7 @@ function StateMark({ tone }: { tone: StateTone }) {
 /** Μία κατάσταση: σήμα, μία πρόταση και, αν υπάρχει, μία λεπτομέρεια. */
 function StateRow({ line, boxed = false }: { line: StateLine; boxed?: boolean }) {
   const box = boxed ? {
-    padding: '10px 12px', borderRadius: T.radius.inner,
-    background: line.tone === 'ok' ? 'var(--positive-soft)' : line.tone === 'warn' ? 'var(--warning-soft)' : 'var(--bg-surface)',
-    border: `1px solid ${line.tone === 'ok' ? 'var(--positive-border)' : line.tone === 'warn' ? 'var(--warning-border)' : 'var(--border-subtle)'}`,
+    padding: '12px 0', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)',
   } : {};
   return (
     <div role="status" aria-live="polite" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0, ...box }}>
@@ -308,7 +306,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     setBusy('off');
     const r = await mydata.selfDisconnect(supabase);
     setBusy(null);
-    if (!r.ok) { notifyError('Η αποσύνδεση δεν έγινε'); return; }
+    if (!r.ok) { notifyError('Η αποσύνδεση δεν έγινε. Δοκίμασε ξανά.'); return; }
     setKey(''); setOpen(false); setPath(null); setCheck({ state: 'idle' });
     tell({ tone: 'off', text: 'Η σύνδεση με το myDATA έκλεισε.', detail: r.deleted ? `Διαγράφηκαν το κλειδί και ${plural(r.deleted, 'παραστατικό', 'παραστατικά')} χωρίς καταχώρηση.` : 'Το κλειδί διαγράφηκε.' });
     onFetched?.();
@@ -328,7 +326,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
       else await navigator.clipboard.writeText(link.url);
       tell({ tone: 'ok', text: share ? 'Ο σύνδεσμος στάλθηκε.' : 'Ο σύνδεσμος αντιγράφηκε.', detail: 'Μόλις τον ανοίξει ο λογιστής, η άδεια δίνεται εδώ με «Επιτρέπω».' });
     } catch {
-      tell({ tone: 'warn', text: 'Ο σύνδεσμος δεν αντιγράφηκε.', detail: 'Ο φυλλομετρητής δεν έδωσε πρόσβαση στο πρόχειρο.' });
+      tell({ tone: 'warn', text: 'Ο σύνδεσμος δεν αντιγράφηκε.', detail: 'Ο περιηγητής δεν έδωσε πρόσβαση στο πρόχειρο.' });
     }
   };
 
@@ -367,7 +365,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     setBusy('off');
     const r = await mydata.revoke(supabase, consent.accountantId);
     setBusy(null);
-    if (!r.ok) { notifyError('Η άδεια δεν ανακλήθηκε'); return; }
+    if (!r.ok) { notifyError('Η άδεια δεν ανακλήθηκε. Δοκίμασε ξανά.'); return; }
     tell({ tone: 'off', text: 'Η άδεια ανακλήθηκε.' });
     await load();
   };
@@ -421,7 +419,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const working = busy !== null || check.state === 'busy';
 
   return (
-    <section aria-label="Σύνδεση myDATA" style={{ marginBottom: T.sp.lg, padding: '14px 16px', borderRadius: T.radius.card, border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)', display: 'grid', gap: T.sp.md, minWidth: 0 }}>
+    <section aria-label="Σύνδεση myDATA" style={{ marginBottom: T.sp.lg, borderTop: '1px solid var(--hairline)', padding: '16px 0', display: 'grid', gap: T.sp.md, minWidth: 0 }}>
       {/* Ο ΤΙΤΛΟΣ ΣΤΗ ΔΙΚΗ ΤΟΥ ΣΕΙΡΑ (αισθητική 95, 21/12/2026). Δίπλα στη γραμμή
           κατάστασης, στο τηλέφωνο, το «myDATA» και το εικονίδιό της διαβάζονταν
           ως «myDATA ⊖» με την εξήγηση τυλιγμένη σε στενή στήλη δίπλα τους. */}

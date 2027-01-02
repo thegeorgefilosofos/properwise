@@ -435,8 +435,7 @@ export function GuideCta({ title, href, action, children, over = 'Υπολογι
     <section className="po-tool-more gd-end-cta" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
       <SectionHead over={over} title={title} />
       <div style={{
-        padding: 'clamp(16px, 4vw, 22px)', borderRadius: T.radius.card,
-        border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)',
+        padding: '16px 0', borderTop: '1px solid var(--hairline)',
       }}>
         <p style={{ margin: '0 0 16px', fontSize: 15, lineHeight: 1.65, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
           {children}

@@ -277,8 +277,7 @@ export function PowerCompare({ serverToday, cta }: {
           ΕΤΜΕΑΡ, ΦΠΑ 6%. Οτιδήποτε άλλο θα ήταν υπόσχεση που ο υπολογισμός δεν
           τηρεί. */}
       <div className="po-tool-note" style={{
-        marginTop: T.sp.xl, padding: 'clamp(14px,2.6vw,18px)', borderRadius: T.radius.inner,
-        background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+        marginTop: T.sp.xl, padding: '16px 0', borderTop: '1px solid var(--hairline)',
       }}>
         <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
           {en ? E.scopeShort : 'Τα ποσά δεν περιλαμβάνουν χρεώσεις δικτύου, δημοτικά τέλη και ΕΡΤ. Είναι ίδια σε κάθε πάροχο, αλλά ο λογαριασμός θα βγει μεγαλύτερος.'}

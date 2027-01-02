@@ -705,7 +705,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
 
       {/* ── Checklist renewal banner ──────────────────────────────────────── */}
       {checklistRenewal && checklistRenewal.daysLeft !== null && checklistRenewal.daysLeft <= 60 && (
-        <div style={{ background: checklistRenewal.daysLeft <= 7 ? 'var(--negative-soft)' : 'var(--warning-soft)', border: `1px solid ${checklistRenewal.daysLeft <= 7 ? 'var(--negative-border)' : 'var(--warning-border)'}`, borderRadius: T.radius.inner, padding: '11px 18px', marginBottom: 12, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '12px 0', marginBottom: 12, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: checklistRenewal.daysLeft <= 7 ? 'var(--negative)' : 'var(--warning)', flexShrink: 0 }}/>
           {/* Το κείμενο κρατά 12em και η πιλούλα κατεβαίνει όταν δεν χωρά: στα
               320 έμενε στήλη 94 εικονοστοιχείων, μία λέξη ανά γραμμή (21/10/2026). */}
@@ -713,7 +713,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
             <span style={{ fontWeight: 700, color: checklistRenewal.daysLeft <= 7 ? 'var(--negative)' : 'var(--warning)' }}>Ανανέωση ασφαλιστηρίου </span>
             <span style={{ color: 'var(--text-secondary)' }}>{checklistRenewal.daysLeft <= 0 ? 'έχει λήξει' : `σε ${checklistRenewal.daysLeft} ${checklistRenewal.daysLeft === 1 ? 'ημέρα' : 'ημέρες'}`}</span>
           </div>
-          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', background: 'var(--bg-elevated)', padding: '2px 10px', borderRadius: T.radius.pill, fontFamily: T.font.sans }}>{navLabel('checklist')}</span>
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{navLabel('checklist')}</span>
         </div>
       )}
 
@@ -723,7 +723,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
           Anytime και Magenta δίπλα στην Interamerican και τη Hellas Direct
           (βλ. `countInsurers`). */}
       {show('insurance') && detectedPropertyType && (
-        <div style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
+        <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
           <span style={{ color: 'var(--text-secondary)' }}>
             Ανιχνεύθηκε τύπος ακινήτου: <strong style={{ color: 'var(--accent)' }}>{detectedPropertyType}</strong>, εμφανίζονται {countInsurers(relevantCompanies)} σχετικές ασφαλιστικές εταιρείες.
           </span>
@@ -753,7 +753,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
           const warning = coverWarning(insPlan, basis, effectiveEarthquake, effectiveFloodState);
           if (!warning) return null;
           return (
-            <div style={{ background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
+            <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
               <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--warning)', flexShrink: 0 }}/>
               <span style={{ color: 'var(--text-secondary)' }}>{warning}</span>
             </div>
@@ -771,7 +771,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
 
         {/* ── Renewal alerts ──────────────────────────────────────────────── */}
         {renewalAlerts.map((a, i) => (
-          <div key={i} style={{ background: a.type === 'danger' ? 'var(--negative-soft)' : a.type === 'warning' ? 'var(--warning-soft)' : 'var(--accent-soft)', border: `1px solid ${a.type === 'danger' ? 'var(--negative)' : a.type === 'warning' ? 'var(--warning)' : 'var(--accent)'}`, borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
+          <div key={i} style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '12px 0', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
             <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: a.type === 'danger' ? 'var(--negative)' : a.type === 'warning' ? 'var(--warning)' : 'var(--accent)', flexShrink: 0 }}/>
             <strong>{a.name}</strong>: {a.daysLeft === 0 ? 'Λήγει σήμερα' : `Λήγει σε ${a.daysLeft} ${a.daysLeft === 1 ? 'ημέρα' : 'ημέρες'}`}
             {/* Η υπενθύμιση δίπλα στην ειδοποίηση, όχι σε άλλη οθόνη: τη στιγμή
@@ -848,7 +848,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
                 {CONTENTS_ONLY_NOTE}
               </p>
             )}
-            <div style={g4}>
+            <div className="last-full" style={g4}>
               <TextInput   label={insCompany?.agent_label || 'Ασφαλιστής'} value={insAgentName}    onChange={v => u({ insAgentName: v })}    placeholder="Ονοματεπώνυμο"/>
               <TextInput   label="Τηλέφωνο ασφαλιστή"                      value={insAgentPhone}   onChange={v => u({ insAgentPhone: v })}   placeholder="69xxxxxxxx"/>
               <DatePicker  label="Ημερομηνία ανανέωσης"                     value={insRenewalDate}  onChange={v => u({ insRenewalDate: v })}/>
@@ -867,7 +867,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
                 Και εταιρεία χωρίς πρόγραμμα στον επιλογέα παίρνει τα πλακίδια,
                 ώστε να πατήσεις όσα γράφει το συμβόλαιό σου. */}
             {(insPlan || noPlanToPick) && (
-              <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: 14, border: '1px solid var(--border-subtle)', marginTop: 4, containerType: 'inline-size' }}>
+              <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', marginTop: 4, containerType: 'inline-size' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                   <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>Καλύψεις προγράμματος</div>
                   {/* ΤΟ «ΕΠΕΞΕΡΓΑΣΙΑ» ΕΦΥΓΕ, ΤΟ «ΕΠΑΝΑΦΟΡΑ» ΕΜΕΙΝΕ. Δεν χρειάζεται
@@ -954,7 +954,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
                 {showsEnfiaPerils(insPlan, insEditCovers
                   ? { covers: effectiveCovers, earthquake: effectiveEarthquake, flood: effectiveFloodState, natural: effectiveNatural }
                   : null) && (
-                  <div title="ΕΝΦΙΑ: Ενιαίος Φόρος Ιδιοκτησίας Ακινήτων" style={{ marginTop: 10, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.badge, padding: '8px 14px', fontSize: 'var(--fs-xs)', color: 'var(--accent)', fontFamily: T.font.sans }}>
+                  <div title="ΕΝΦΙΑ: Ενιαίος Φόρος Ιδιοκτησίας Ακινήτων" style={{ marginTop: 10, borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '8px 0', fontSize: 'var(--fs-xs)', color: 'var(--accent)', fontFamily: T.font.sans }}>
                     {`Μπορεί να δικαιούσαι μείωση ΕΝΦΙΑ ${fpRate(INS_REDUCTION.pct)} για κατοικία αξίας έως ${feWhole(INS_REDUCTION_OVER.above)} ή ${fpRate(INS_REDUCTION_OVER.pct)} πάνω από αυτήν, βάσει Α.1005/2026. Δήλωσέ την στη ${navLabel('accounting')}, στον Υπολογισμό ΕΝΦΙΑ.`}
                   </div>
                 )}
@@ -970,7 +970,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
               κουτί που κάποιος ξέχασε να κλείσει. Το περιθώριο μπαίνει ΕΔΩ και
               όχι στο από πάνω, γιατί εκείνο ζει μέσα σε συνθήκη: όταν δεν
               εμφανίζεται, το περιθώριό του θα έλειπε μαζί του. */}
-          <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: 14, marginTop: 14, marginBottom: 14, border: '1px solid var(--border-subtle)' }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', marginTop: 14, marginBottom: 14 }}>
             <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', marginBottom: 12, fontFamily: T.font.sans }}>
               Στοιχεία ακινήτου για συγκριτική εκτίμηση ασφαλίστρων
             </div>
@@ -1006,7 +1006,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
                       η αλήθεια: πραγματική τιμή ασφάλισης κατοικίας δεν υπάρχει
                       δημοσιευμένη, παράγεται από τα στοιχεία του συγκεκριμένου
                       ακινήτου και προσώπου και τη δίνει μόνο η ασφαλιστική. */}
-                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', background: 'var(--bg-elevated)', padding: '2px 8px', borderRadius: T.radius.pill, fontFamily: T.font.sans }}>
+                  <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>
                     Ενδεικτικές τιμές, όχι προσφορές
                   </span>
                 </div>
@@ -1043,7 +1043,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
                   μηχανή λέει «απαραίτητος ο σεισμός επειδή έχεις δάνειο», αυτό
                   είναι ελέγξιμο. Ένα σκορ χωρίς αιτιολογία δεν είναι. */}
               {!quotesLoading && needs.length > 0 && (
-                <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '12px 14px', marginBottom: 10 }}>
+                <div style={{ borderTop: '1px solid var(--hairline)', padding: '12px 0', marginBottom: 10 }}>
                   <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: T.font.sans, marginBottom: 8 }}>
                     Τι χρειάζεται αυτό το ακίνητο
                   </div>
@@ -1070,7 +1070,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
               {/* Προτεινόμενο πρόγραμμα βάσει ακινήτου */}
               {!quotesLoading && recommended && (
                 <div {...pressable(() => u({ insProvider: recommended.q.company, insPlanId: recommended.q.plan, insEditCovers: false }))}
-                  style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '10px 14px', marginBottom: 10, cursor: 'pointer' }}>
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0', marginBottom: 10, cursor: 'pointer' }}>
                   <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--accent-text)', background: 'var(--accent)', padding: '3px 8px', borderRadius: T.radius.pill, fontFamily: T.font.sans, whiteSpace: 'nowrap' as const, letterSpacing: '0.04em' }}>ΠΡΟΤΕΙΝΟΜΕΝΟ ΓΙΑ ΕΣΕΝΑ</div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{recommended.q.companyLabel}, {recommended.q.planLabel}</div>
@@ -1169,7 +1169,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
                   </table>
                  </div>
                 </div>
-                <div style={{ marginTop: 8, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, background: 'var(--bg-elevated)', padding: '6px 12px', borderRadius: T.radius.badge }}>
+                <div style={{ marginTop: 8, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
                   * Εκτιμώμενες τιμές βάσει στοιχείων ακινήτου, Χρησιμοποίησε <a href="https://www.insurancemarket.gr/katoikia/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'none' }}>insurancemarket.gr</a> για ακριβή προσφορά · Πάτα γραμμή για επιλογή
                 </div>
                 </>
@@ -1275,7 +1275,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
         {/* ── Άλλες Πάγιες Συνδρομές ───────────────────────────────────────── */}
         <div style={card}>
           {secHdr('Άλλες πάγιες συνδρομές')}
-          <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: 16, marginBottom: 14, border: '1px solid var(--border-subtle)' }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', marginBottom: 14 }}>
             {/* Η ΕΝΕΡΓΕΙΑ ΕΙΝΑΙ Η ΤΕΤΑΡΤΗ ΣΤΗΛΗ ΤΗΣ ΣΕΙΡΑΣ, όχι κουμπί κρεμασμένο
                 από κάτω δεξιά. Τρία πεδία και μια ενέργεια είναι ΕΝΑ βήμα και
                 διαβάζεται από αριστερά προς τα δεξιά σε μία ευθεία.
@@ -1313,7 +1313,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
             );
           })}
           {total > 0 && (
-            <div style={{ marginTop: 16, background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid var(--border-subtle)' }}>
+            <div style={{ marginTop: 16, borderTop: '1px solid var(--hairline)', padding: '16px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 {/* Η ετικέτα απαριθμούσε «ασφάλεια + streaming + cloud + άλλα»
                     ακόμη κι όταν υπήρχαν μόνο δύο από τα τέσσερα, ενώ η γραμμή

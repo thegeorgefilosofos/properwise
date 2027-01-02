@@ -296,9 +296,7 @@ export default function LeaseDeclaration({ open, onClose, propertyId, userId, su
         </div>
 
         {/* Προθεσμία */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 15px', borderRadius: T.radius.inner,
-                      border: `1px solid ${decl.deadline.state === 'overdue' ? 'var(--negative-border)' : 'var(--border-subtle)'}`,
-                      background: decl.deadline.state === 'overdue' ? 'var(--negative-soft)' : 'var(--bg-elevated)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)' }}>
           {decl.deadline.state === 'overdue' ? <AlertTriangle size={15} style={{ color: 'var(--negative)', flexShrink: 0 }} />
                                              : <Clock size={15} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />}
           <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', lineHeight: 1.5 }}>{decl.deadline.label}</span>
@@ -314,7 +312,7 @@ export default function LeaseDeclaration({ open, onClose, propertyId, userId, su
               πύλης και ο χρήστης έψαχνε μόνος του το μενού — με έτοιμα όλα τα
               πεδία στο χέρι. Η διαδρομή γράφεται σε λέξεις γιατί οι διευθύνσεις
               της ΑΑΔΕ αλλάζουν, τα ονόματα των υπηρεσιών της όχι. */}
-          <div style={{ ...TT.caption, marginBottom: 10, lineHeight: 1.5, padding: '8px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 10 }}>
+          <div style={{ ...TT.caption, marginBottom: 10, lineHeight: 1.5, }}>
             Μέσα στην πύλη: {aadePath('lease')}
           </div>
           <div style={{ border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, overflow: 'hidden' }}>
@@ -327,7 +325,7 @@ export default function LeaseDeclaration({ open, onClose, propertyId, userId, su
         <div>
           <div style={{ ...TT.label, marginBottom: 8 }}>Μετά την υποβολή</div>
           {current && !editing ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 15px', borderRadius: T.radius.inner, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 0', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
               <Check size={15} style={{ color: 'var(--positive)', flexShrink: 0 }} />
               <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--fs-base)', color: 'var(--text-primary)' }}>
                 Καταγράφηκε στις {fd(current.at)}

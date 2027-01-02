@@ -334,7 +334,7 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
         <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
           <SectionTitle>{A?A.calc:'Υπολογιστής αναπροσαρμογής'}</SectionTitle>
 
-          <div style={{ background:'var(--bg-elevated)', borderRadius:T.radius.inner, padding:'16px 18px', marginBottom:T.sp.lg }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', marginBottom:T.sp.lg }}>
             <div style={{ fontWeight: 600, fontSize: 'var(--fs-base)', lineHeight: 1.3, color:'var(--text-secondary)', fontFamily:T.font.sans, marginBottom:6 }}>{A?A.current:'Τρέχον μηνιαίο μίσθωμα'}</div>
             <div style={{ fontSize:28, fontWeight:700, color:'var(--text-primary)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', lineHeight:1 }}>{fmtE(rent)}</div>
             {tenant.lease_end&&<div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, marginTop:4 }}>{A?A.ends(fmtDate(tenant.lease_end)):<>Λήξη: {fmtDate(tenant.lease_end)}</>}</div>}
@@ -354,16 +354,16 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
                τελείωναν σε τυχαίο σημείο, δίπλα σε κουτί με ίσιο περίγραμμα.
                Τώρα κλείνουν και δεξιά· τα μαλακά ενωτικά του hy() κρατούν τα
                κενά στο φυσικό τους μέγεθος αντί να τα τεντώσει η στοίχιση. */
-            <div className="po-just" style={{ background:'var(--warning-dim)', border:'1px solid color-mix(in srgb, var(--warning) 26%, transparent)', borderLeft:'3px solid var(--warning)', borderRadius:T.radius.inner, padding:'11px 14px', marginBottom:16, fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.6 }}>
+            <div className="po-just" style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '11px 0', marginBottom:16, fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.6 }}>
               {A?A.noIndex(A.monthYear(ym),A.monthYear(RENT_INDEX_LATEST)):hy(<>Για ισχύ τον {monthAccYear(ym)} δεν έχουμε δημοσιευμένο δείκτη. Ο τελευταίος που έχουμε είναι του {indexMonthGenYear(RENT_INDEX_LATEST)}. Δώσε το ποσοστό που προβλέπει η σύμβασή σου. Θα γραφτεί στο έγγραφο ως ποσοστό που όρισες εσύ, όχι ως στοιχείο της ΕΛΣΤΑΤ.</>)}
             </div>
           )}
 
-          <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:16, padding:'12px 14px', background:'var(--bg-elevated)', borderRadius:T.radius.inner }}>
+          <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:16, borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
             <Toggle on={useCustom} onChange={setUseCustom} label={A?A.custom:'Ποσοστό της σύμβασης'}/>
           </div>
           {!useCustom&&idx&&(
-            <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:16, padding:'12px 14px', background:'var(--bg-elevated)', borderRadius:T.radius.inner }}>
+            <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:16, borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
               <Toggle on={share75} onChange={setShare75} label={A?A.share75:'75% της μεταβολής (επαγγελματική μίσθωση)'}/>
             </div>
           )}
@@ -402,11 +402,11 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
           {rent>0&&hasPct&&(
             <>
               <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap:10, marginBottom:14 }}>
-                <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:'18px 16px' }}>
+                <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
                   <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-secondary)', fontFamily:T.font.sans, marginBottom:6 }}>{A?A.currentShort:'Τρέχον μίσθωμα'}</div>
                   <div style={{ fontSize:18, fontWeight:700, color:'var(--text-primary)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmtE(rent)}</div>
                 </div>
-                <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:'18px 16px' }}>
+                <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
                   <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-secondary)', fontFamily:T.font.sans, marginBottom:6 }}>{A?A.newRent:'Νέο μίσθωμα'}</div>
                   <div style={{ fontSize:18, fontWeight:700, color:'var(--accent)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmtE(newRent)}</div>
                 </div>
@@ -431,7 +431,7 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
               </div>
 
               {needsType&&ifCommercial&&(
-                <div className="po-just" style={{ background:'var(--warning-dim)', border:'1px solid color-mix(in srgb, var(--warning) 26%, transparent)', borderLeft:'3px solid var(--warning)', borderRadius:T.radius.inner, padding:'11px 14px', marginBottom:14, fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.6 }}>
+                <div className="po-just" style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '11px 0', marginBottom:14, fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.6 }}>
                   {A?A.needsType(fe(newRent),capLineOf(ifCommercial.pctApplied),fe(ifCommercial.newRent)):hy(<>{`Δεν έχει οριστεί αν η μίσθωση είναι κατοικίας ή επαγγελματική. Για κατοικία το νέο μίσθωμα είναι ${fe(newRent)}. Αν είναι υφιστάμενη επαγγελματική, ${capAppliedLine(basisWord, pct, ifCommercial.pctApplied, ym)} και το νέο μίσθωμα είναι ${fe(ifCommercial.newRent)}. Όρισε τον τύπο μίσθωσης στα στοιχεία του ενοικιαστή για να εκτυπωθεί η ειδοποίηση.`}</>)}
                 </div>
               )}
@@ -972,7 +972,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
         </InfoBanner>}
 
         {declaredPending.length>0&&(
-          <div style={{ background:'var(--accent-soft)', border:'1px solid var(--accent-border)', borderRadius:T.radius.inner, padding:'14px 16px', margin:'4px 0 8px' }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '14px 0', margin:'4px 0 8px' }}>
             <div style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontFamily:T.font.sans, marginBottom:2 }}>
               {W?W.declared(declaredPending.length):<>{fn(declaredPending.length)} {declaredPending.length===1?'πληρωμή δηλώθηκε':'πληρωμές δηλώθηκαν'} από τον ενοικιαστή</>}
             </div>
@@ -997,7 +997,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
         )}
 
         {staleUnpaid.length>0&&(
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap' as const, background:'var(--warning-soft)', border:'1px solid var(--warning-border)', borderRadius:T.radius.inner, padding:'11px 16px', margin:'4px 0' }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap' as const, borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '11px 0', margin:'4px 0' }}>
             <span style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.5 }}>
               {W?W.stale(staleUnpaid.length,fmt(targetAmt),svcCharge>0?W.split(fmt(baseRent),fmt(svcCharge)):''):<>{fn(staleUnpaid.length)} εκκρεμείς δόσεις δεν αντιστοιχούν στο τρέχον ποσό ({fmt(targetAmt)}{svcCharge>0?`: ενοίκιο ${fmt(baseRent)} + υπηρεσίες ${fmt(svcCharge)}`:''}).</>}
             </span>
@@ -1006,7 +1006,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
         )}
 
         {addOpen&&(
-          <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:20, margin:'12px 0 4px' }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '20px 0', margin:'12px 0 4px' }}>
             <div style={{ ...s.g4, marginBottom:14 }}>
               <SelectField label={W?W.month:'Μήνας'} value={String(payF.period_month)} onChange={v=>setPayF(f=>({...f,period_month:+v}))} options={MONTHS_NOM.map((m,i)=>({value:String(i+1),label:E?E.month(i):m}))}/>
               <NumberInput label={W?W.year:'Έτος'} value={String(payF.period_year)} onChange={v=>setPayF(f=>({...f,period_year:+v}))} min={2000}/>
@@ -1432,7 +1432,7 @@ export function RenewalView({ tenant, userId, comps, sqm }:{ tenant:Tenant; user
           N?<InfoBanner tone="neutral">{N.noBasis}</InfoBanner>:<InfoBanner tone="neutral">Δεν υπάρχει βάση για πρόταση ποσού: ούτε τιμή ανά τ.μ. από συγκρίσιμα, ούτε επιβεβαιωμένος ΔΤΚ. Δώσε ποσοστό στον υπολογιστή πιο κάτω για να συντάξεις ειδοποίηση.</InfoBanner>
         ):(
           <>
-            <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:'14px 16px', fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.7, marginBottom:14 }} lang={N?'el':undefined}>{proposalText}</div>
+            <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.7, marginBottom:14 }} lang={N?'el':undefined}>{proposalText}</div>
             {N&&<div style={{ fontSize:'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, margin:'-6px 0 12px' }}>{N.greekNote}</div>}
             <div style={{ display:'flex', gap:8, flexWrap:'wrap' as const }}>
               {/* Ιδια σειρά, ίδια όψη: οι τρεις προορισμοί κρατούν το `href` του Btn

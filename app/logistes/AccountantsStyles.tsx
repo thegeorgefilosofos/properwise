@@ -20,7 +20,7 @@ export function AccountantsStyles() {
     <style>{`
 .ac-wrap { max-width: var(--hc-max); margin: 0 auto; padding: 0 var(--pub-gutter); }
 .ac-sec { padding: var(--hm-sec) 0 0; scroll-margin-top: 72px; }
-.ac-over { margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
+.ac-over { margin: 0 0 14px; font-size: 13px; font-weight: 600; color: var(--text-tertiary); }
 .ac-h2 { margin: 0 0 20px; font-size: clamp(28px, 3vw, 40px); font-weight: 600; letter-spacing: -0.042em; line-height: 1.1; color: var(--text-primary); text-wrap: balance; }
 .ac-p { margin: 0 0 16px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); max-width: 40em; text-wrap: pretty; }
 .ac-fine { margin: 16px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-tertiary); text-wrap: pretty; }
@@ -65,12 +65,11 @@ ${/* ── ΤΟ ΠΑΡΑΘΥΡΟ ΤΟΥ ΠΑΡΑΔΕΙΓΜΑΤΟΣ: η πύλη
 .ac-wbody { padding: 20px 20px 18px; }
 .ac-client { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
 .ac-client-name { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
-.ac-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
-  color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+.ac-chip { font-size: 13px; line-height: 1.5; font-weight: 500; white-space: nowrap; color: var(--text-secondary); }
 .ac-meta { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 ${/* Ο πίνακας: ονομασία αριστερά, ποσά δεξιά σε στήλες σταθερού πλάτους. */''}
 .ac-tbl { width: 100%; margin: 16px 0 0; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
-.ac-tbl th { padding: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); text-align: right; border-bottom: 1px solid var(--hm-hair); }
+.ac-tbl th { padding: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-tertiary); text-align: right; border-bottom: 1px solid var(--hm-hair); }
 .ac-tbl th:first-child { text-align: left; }
 .ac-tbl col.ac-num { width: 96px; }
 .ac-tbl td { padding: 10px 0; vertical-align: top; font-size: 14px; line-height: 1.4; color: var(--text-primary); text-align: right; white-space: nowrap; border-bottom: 1px solid var(--hm-hair); }
@@ -126,6 +125,8 @@ ${/* ── Ο ΣΥΝΔΕΣΜΟΣ ΓΙΑ ΠΕΛΑΤΕΣ: η κάρτα του λ
   font-size: 14px; line-height: 1.55; color: var(--text-secondary); white-space: pre-line; overflow-wrap: anywhere; }
 ${/* Η σελίδα του πελάτη σε στενό παράθυρο, όπως στο κινητό του. */''}
 .ac-phone { max-width: 440px; width: 100%; justify-self: center; }
+${/* Στο κινητό μένει η κάρτα του συνδέσμου (02/01/2027): η σελίδα έφτανε τα 11.600px. */''}
+@media (max-width: 760px) { .ac-phone, .ac-cl-wide { display: none; } }
 .ac-phone-body { padding: 24px 22px 20px; }
 .ac-phone .iv-h1 { font-size: clamp(28px, 3vw, 34px); }
 .ac-phone .iv-from-v { font-size: 16px; }
@@ -136,15 +137,16 @@ ${/* Η σελίδα του πελάτη σε στενό παράθυρο, όπ�
 .ac-link-rows > div { grid-template-columns: minmax(0, 1fr); gap: 4px; border-bottom: 0; border-top: 1px solid var(--hm-rule); padding: 18px 0 0; }
 @media (max-width: 767px) { .ac-link-rows { grid-template-columns: minmax(0, 1fr); } .ac-link-rows > div { padding: 16px 0; } }
 
-${/* ── ΤΑ ΕΞΙ ΠΟΥ ΠΑΙΡΝΕΙ Ο ΛΟΓΙΣΤΗΣ ΚΑΙ ΟΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ ─────────────── */''}
+${/* ── ΤΑ ΤΕΣΣΕΡΑ ΠΟΥ ΒΛΕΠΕΙ Ο ΛΟΓΙΣΤΗΣ ΚΑΙ ΟΙ ΔΥΟ ΕΓΓΥΗΣΕΙΣ ─────────────── */''}
 .ac-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 .ac-grid > li { display: grid; align-content: start; gap: 8px; padding-top: 20px; border-top: 1px solid var(--hm-rule); min-width: 0; }
 .ac-grid svg { color: var(--text-primary); margin-bottom: 4px; }
 .ac-grid h3 { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 600; letter-spacing: -0.015em; color: var(--text-primary); }
 .ac-grid p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; }
-.ac-grid.ac-four { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 48px; }
+.ac-grid.ac-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ac-grid.ac-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 48px; }
 @media (max-width: 1023px) { .ac-grid, .ac-grid.ac-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 599px) { .ac-grid, .ac-grid.ac-four { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+@media (max-width: 599px) { .ac-grid, .ac-grid.ac-four, .ac-grid.ac-pair { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 
 ${/* ── ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ ΤΗΣ ΠΡΟΣΒΑΣΗΣ, όπως το «Πώς δουλεύει» της αρχικής ── */''}
 .ac-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
@@ -159,7 +161,7 @@ ${/* ── ΚΕΙΜΕΝΟ ΚΑΙ ΑΝΤΙΚΕΙΜΕΝΟ ΔΙΠΛΑ: ο φάκε
 @media (max-width: 1023px) { .ac-hero-in, .ac-two { grid-template-columns: minmax(0, 1fr); } }
 .ac-card { margin: 0; padding: clamp(18px, 3vw, 28px); border-radius: 16px; background: var(--bg-surface); box-shadow: inset 0 0 0 1px var(--hm-hair); min-width: 0; }
 :root[data-pub="dark"] .ac-card { background: var(--bg-elevated); }
-.ac-card-h { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+.ac-card-h { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text-tertiary); }
 .ac-tree { list-style: none; margin: 8px 0 0; padding: 0; }
 .ac-tree li { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--hm-hair); min-width: 0; }
 .ac-tree li:first-child { border-top: 0; }

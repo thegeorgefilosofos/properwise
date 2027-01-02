@@ -514,9 +514,9 @@ export default function OwnerSplit({ open, onClose, userId, supabase, branding }
         {/* Η ΑΠΟΤΥΧΙΑ ΕΧΕΙ ΦΩΝΗ. Πριν, η οθόνη απλώς δεν ζωγράφιζε τον πίνακα:
             ο χρήστης έβλεπε ιδιοκτήτες, ποσοστά κι ένα κουμπί εξαγωγής, χωρίς
             τίποτα να λέει ότι τα ποσά της περιόδου λείπουν. */}
-        {figuresFailed && <div role="status" style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: T.radius.inner, padding: '10px 14px' }}>Τα ποσά της περιόδου δεν διαβάστηκαν. Άλλαξε περίοδο και ξαναδοκίμασε.</div>}
+        {figuresFailed && <div role="status" style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0' }}>Τα ποσά της περιόδου δεν διαβάστηκαν. Άλλαξε περίοδο και ξαναδοκίμασε.</div>}
 
-        {err && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '10px 14px' }}>{err}</div>}
+        {err && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0' }}>{err}</div>}
       </>
       )}
     </Modal>

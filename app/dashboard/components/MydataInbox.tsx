@@ -195,7 +195,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
     if (!items.length) { notify('Όλα μοιάζουν με δαπάνες που υπάρχουν ήδη· μένουν για έλεγχο ένα ένα.'); return; }
     setQueuedIds(new Set(items.map(i => i.doc.id)));
     queued.current = { items, timer: setTimeout(() => { void writeQueued(); }, BULK_UNDO_MS) };
-    notify(`Καταχωρούνται ${items.length} σε ${BULK_UNDO_MS / 1000}″`, {
+    notify(`${items.length === 1 ? '1 παραστατικό καταχωρείται' : `${items.length} παραστατικά καταχωρούνται`} σε ${BULK_UNDO_MS / 1000} δευτ.`, {
       duration: BULK_UNDO_MS,
       action: { label: 'Αναίρεση', onClick: () => {
         const q = queued.current;
@@ -224,8 +224,8 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
     const payment = ask ? paymentFields(dr.pay, dr.paidOn) : undefined;
     const r = await mydata.fileDoc(supabase, d, { propertyId: dr.propertyId || propertyId, userId }, cat.label, displayName(d), { slug: cat.slug, payment });
     setBusy(null);
-    if (!r.expenseId) { notifyError('Η δαπάνη δεν καταχωρήθηκε'); return; }
-    if (!r.linked) notifyError('Η δαπάνη καταχωρήθηκε. Το παραστατικό θα ξαναφανεί εδώ.');
+    if (!r.expenseId) { notifyError('Η δαπάνη δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return; }
+    if (!r.linked) notifyError('Η δαπάνη καταχωρήθηκε. Αν ξαναφανεί το παραστατικό, μην το καταχωρήσεις πάλι.');
     gone(d.id);
     onFiled?.();
   };
@@ -235,8 +235,8 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
     setBusy(d.id);
     const r = await mydata.linkDoc(supabase, d.id, c.expenseId, dr.propertyId || propertyId, dr.slug ? BY_SLUG[dr.slug]?.label ?? '' : '');
     setBusy(null);
-    if (!r.ok) { notifyError('Δεν δέθηκε. Η δαπάνη άλλαξε στο μεταξύ.'); setMatch(null); return; }
-    notify('Δέθηκε με την υπάρχουσα δαπάνη');
+    if (!r.ok) { notifyError('Δεν συνδέθηκε, η δαπάνη άλλαξε στο μεταξύ. Δοκίμασε ξανά.'); setMatch(null); return; }
+    notify('Συνδέθηκε με την υπάρχουσα δαπάνη');
     gone(d.id);
     onFiled?.();
   };
@@ -245,7 +245,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
     setBusy(d.id);
     const { error } = await mydata.dismissDoc(supabase, d.id);
     setBusy(null);
-    if (error) { notifyError('Το παραστατικό δεν αφαιρέθηκε'); return; }
+    if (error) { notifyError('Το παραστατικό δεν αφαιρέθηκε. Δοκίμασε ξανά.'); return; }
     gone(d.id);
   };
 
@@ -253,7 +253,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
     setBusy(d.id);
     const r = await mydata.ignoreProvider(supabase, d.counterpart_afm);
     setBusy(null);
-    if (r.error) { notifyError('Ο κανόνας δεν γράφτηκε'); return; }
+    if (r.error) { notifyError('Ο κανόνας δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
     setRows(list => list.filter(x => x.counterpart_afm !== d.counterpart_afm));
     notify(`Δεν θα έρχεται τίποτα από ${displayName(d)}`);
   };
@@ -262,7 +262,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
     setBusy(d.id);
     const r = await mydata.cancelAck(supabase, d.id, remove);
     setBusy(null);
-    if (!r.ok) { notifyError('Η απόφαση δεν γράφτηκε'); return; }
+    if (!r.ok) { notifyError('Η απόφαση δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
     setAlerts(list => list.filter(x => x.id !== d.id));
     if (remove) { notify('Η δαπάνη σβήστηκε'); onFiled?.(); }
   };
@@ -298,7 +298,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
             // Δεμένο με δαπάνη που πέρασε ο ίδιος: η δαπάνη του δεν σβήνει από εδώ.
             const mine = d.needs_attention === 'cancelled_linked';
             return (
-              <div key={d.id} style={{ display: 'grid', gap: 8, padding: '12px 14px', minWidth: 0, borderRadius: T.radius.card, background: 'var(--warning-soft)', border: '1px solid var(--warning-border)' }}>
+              <div key={d.id} style={{ display: 'grid', gap: 8, padding: '12px 0', minWidth: 0, borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
                 <span style={{ ...TT.body, fontWeight: 600, color: 'var(--warning-on-container)' }}>{mine ? 'Θέλει έλεγχο' : 'Ακυρώθηκε από τον εκδότη'}</span>
                 <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
                   <Dots>{displayName(d)} · {d.title} · {fd(d.issue_date)} · {centsLabel(Number(d.gross_cents), d.is_credit)}</Dots>
@@ -320,7 +320,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
         </div>
       )}
       {expiring && (
-        <div role="note" style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, padding: `${T.sp.xs}px ${T.sp.md}px`, borderRadius: T.radius.inner, background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', color: 'var(--warning-on-container)' }}>
+        <div role="note" style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, padding: `${T.sp.xs}px ${T.sp.md}px`, color: 'var(--warning-on-container)' }}>
           {expiring}
           {/* Ορατό, όχι tooltip: στην αφή το tooltip δεν φαίνεται ποτέ. */}
           <span style={{ display: 'block', color: 'var(--text-secondary)' }}>Το πρωτότυπο μένει στο myDATA.</span>

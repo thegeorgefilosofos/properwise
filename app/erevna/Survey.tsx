@@ -379,7 +379,7 @@ const CSS = `
 .ev-fine strong { color: var(--text-secondary); font-weight: 600; }
 .ev-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .ev-error { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; color: var(--negative); background: color-mix(in srgb, var(--negative) 9%, transparent); }
-.ev-tick { width: 52px; height: 52px; display: grid; place-items: center; margin: 0 0 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.ev-tick { display: inline-block; margin: 0 0 12px; color: var(--positive); }
 .ev-foot { padding: 20px var(--pub-gutter, 16px) 28px; text-align: center; font-size: 13px; color: var(--text-tertiary); }
 @media (pointer: coarse) { .ev-key { display: none; } }
 /* Μόνο με ποντίκι: στην αφή το :hover μένει κολλημένο στην επιλογή που πατήθηκε. */

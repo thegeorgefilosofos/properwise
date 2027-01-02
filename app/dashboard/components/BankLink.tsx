@@ -134,7 +134,7 @@ export function BankLinkRow() {
   if (bankLinkState() !== 'open') return null;
 
   return (<>
-    <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, flexWrap: 'wrap', marginBottom: T.sp.lg, padding: '11px 14px', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, flexWrap: 'wrap', marginBottom: T.sp.lg, borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
       <span style={{ color: 'var(--text-tertiary)', display: 'inline-flex', flexShrink: 0 }}><BankGlyph size={18} /></span>
       <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700 }}>{BANK_LINK_TITLE}</span>
       <span style={{ ...TT.caption, flex: 1, minWidth: 140 }}>

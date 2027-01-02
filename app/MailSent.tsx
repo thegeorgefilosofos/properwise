@@ -40,20 +40,11 @@ export default function MailSent({ title, email, body, action, footer }: {
 }) {
   return (
     <div role="status" style={{ textAlign: 'center' }}>
-      <div aria-hidden="true" style={{ width: 56, height: 56, borderRadius: T.radius.pill, background: 'var(--accent-soft)',
-        border: '1px solid var(--accent-border)', color: 'var(--accent)', display: 'flex', alignItems: 'center',
-        justifyContent: 'center', margin: `0 auto ${T.sp.xl}px` }}>
-        <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="2" y="4" width="20" height="16" rx="2" /><path d="M22 6 12 13 2 6" />
-        </svg>
-      </div>
-
       <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: `0 0 ${T.sp.md}px` }}>
         {title}
       </h1>
 
-      <div style={{ display: 'inline-block', maxWidth: '100%', padding: '6px 14px', borderRadius: T.radius.pill,
-        border: '1px solid var(--border-default)', fontSize: 14, fontWeight: 600, lineHeight: 1.5,
+      <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.5,
         color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
         {email}
       </div>

@@ -154,7 +154,7 @@ export function LoanCard({
           <div>
             <NumberInput label={LN ? LN.extraMonthlyPayment : 'Έκτακτη μηνιαία πληρωμή'} value={extraPay} onChange={setExtraPay} suffix="€" placeholder=""/>
             {extraSav&&EP>0&&(
-              <div style={{marginTop:6,padding:'9px 12px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius:10}}>
+              <div style={{marginTop:6,borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
                 <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:500}}>{LN ? LN.youSave : 'Εξοικονομείς '}{Math.round(extraSav.savedMonths/12)} {LN ? LN.yearsAnd : ' χρόνια και '}{fmtEur(extraSav.savedInt)}{LN ? LN.inInterest : ' τόκους'}</p>
               </div>
             )}

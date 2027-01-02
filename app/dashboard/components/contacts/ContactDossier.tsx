@@ -77,7 +77,7 @@ export function ContactActionTile({ Icon, label, sub, onClick, primary }: { Icon
       {/* Το γέμισμα του εικονιδίου βγαίνει από το ΜΕΛΑΝΙ του πλακιδίου, όχι από
           καρφωτό λευκό: στο σκούρο θέμα το `--accent` είναι ανοιχτό παστέλ και
           ένα λευκό 18% επάνω του ήταν πρακτικά αόρατο. */}
-      <div style={{ width: 46, height: 46, borderRadius: T.radius.inner, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: primary ? 'color-mix(in srgb, var(--accent-text) 20%, transparent)' : 'var(--accent-soft)', color: primary ? 'var(--accent-text)' : 'var(--accent)' }}><Icon size={22} /></div>
+      <div style={{ width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: primary ? 'var(--accent-text)' : 'var(--text-secondary)' }}><Icon size={22} /></div>
       <div style={{ width: '100%' }}>
         <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.25, textWrap: 'balance' }}>{label}</div>
         {/* Ο υπότιτλος είχε `opacity: 0.75`. Μετρημένο: πάνω στο γεμάτο accent
@@ -146,13 +146,13 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
       header={<>
         <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.lg }}>
           {extra.avatar_url
-            ? <RuntimeImg src={extra.avatar_url} alt="" style={{ width: 68, height: 68, borderRadius: T.radius.pill, objectFit: 'cover', border: '3px solid var(--accent-border)', flexShrink: 0 }} />
-            : <div style={{ width: 68, height: 68, borderRadius: T.radius.pill, background: 'var(--accent-soft)', border: '3px solid var(--accent-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>{initials || <GroupIcon size={26} />}</div>}
+            ? <RuntimeImg src={extra.avatar_url} alt="" style={{ width: 48, height: 48, borderRadius: T.radius.pill, objectFit: 'cover', flexShrink: 0 }} />
+            : <div style={{ width: 48, height: 48, borderRadius: T.radius.pill, border: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 600, color: 'var(--text-secondary)', flexShrink: 0 }}>{initials || <GroupIcon size={26} />}</div>}
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em', lineHeight: 1.15 }}>{contact.full_name}</div>
-            <div style={{ fontSize: 'var(--fs-base)', color: 'var(--accent)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}><GroupIcon size={13} />{roleLabelIn(meta, C?.roles) || contact.role}</div>
+            <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', marginTop: 4 }}>{roleLabelIn(meta, C?.roles) || contact.role}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-              {extra.preferred && <span style={{ fontSize: 'var(--fs-xs)', padding: '2px 8px', borderRadius: T.radius.pill, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', color: 'var(--accent)', fontWeight: 700 }}>{C ? C.preferred : 'Προτιμώμενη'}</span>}
+              {extra.preferred && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontWeight: 600 }}>{C ? C.preferred : 'Προτιμώμενη'}</span>}
             </div>
           </div>
         </div>
@@ -216,7 +216,7 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
       {(extra.tags || []).length > 0 && (
         <DossierSection title={C ? C.tags2 : 'Ετικέτες'}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {(extra.tags || []).map(t => <span key={t} style={{ fontSize: 'var(--fs-xs)', padding: '3px 10px', borderRadius: T.radius.pill, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', color: 'var(--accent)' }}>{t}</span>)}
+            {(extra.tags || []).map(t => <span key={t} style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>{t}</span>)}
           </div>
         </DossierSection>
       )}

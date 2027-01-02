@@ -862,7 +862,15 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   const asksTenant = !isEdit && statusKey === 'rent_long';
   const moneyStep = pages.indexOf('money');
 
+  // ΜΙΑ ΑΠΟΘΗΚΕΥΣΗ ΤΗ ΦΟΡΑ (02/01/2027). Το Enter σε πεδίο δεν περνά από το κουμπί που
+  // κλειδώνει: το δεύτερο Enter έγραφε δεύτερο ακίνητο πριν γυρίσει το πρώτο.
+  const writing = useRef(false);
   const save = async (skipTenant = false) => {
+    if (writing.current) return;
+    writing.current = true;
+    try { await saveNow(skipTenant); } finally { writing.current = false; }
+  };
+  const saveNow = async (skipTenant: boolean) => {
     // «Αποθήκευση χωρίς ενοικιαστή» ή άλλη κατάσταση από μακροχρόνια: κανένας ενοικιαστής.
     const withTenant = asksTenant && !skipTenant && lease.typed && !tenantId;
     setTenantBlocked(false);

@@ -58,7 +58,7 @@ export function AreaSection({ term, y, stRef, reg, stBasis, verdictLabel, stExac
           </div>
         );
       })()}
-      <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+      <div style={{ marginTop: 12, borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
         <p style={{ margin: 0, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: SANS, fontWeight: 600 }}>{verdictLabel}</p>
         {/* ΤΗΣ ΒΡΑΧΥΧΡΟΝΙΑΣ Η ΣΗΜΕΙΩΣΗ ΤΗΣ ΒΡΑΧΥΧΡΟΝΙΑΣ. Κάτω από «Κοντά στην
             τυπική βραχυχρόνια» καθόταν η σημείωση της μακροχρόνιας («Κυψέλη
@@ -71,7 +71,7 @@ export function AreaSection({ term, y, stRef, reg, stBasis, verdictLabel, stExac
         })()}
       </div>
       {commStat && (
-        <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+        <div style={{ marginTop: 10, borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
           <p style={{ margin: 0, fontSize: 'var(--fs-note)', color: 'var(--text-primary)', fontFamily: SANS, fontWeight: 600 }}><GlueTail text={RO ? RO.properwiseCommunityData : 'Δεδομένα κοινότητας PROPERWISE'}><TermInfo term={RO ? RO.communityData : 'Δεδομένα κοινότητας'} text={G.community} /></GlueTail></p>
           <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: SANS, lineHeight: 1.5 }}>{RO ? RO.postcode : 'Ταχυδρομικός κώδικας '}{commStat.postal}{RO ? RO.medianGrossYield : ': διάμεση μεικτή απόδοση '}<strong style={{ color: 'var(--text-secondary)' }}>{fp(commStat.median)}</strong>{RO ? RO.range : ' (εύρος '}{fp(commStat.p25)}{RO ? RO.to : ' έως '}{fp(commStat.p75)}{RO ? RO.from : '), από '}{commStat.count}{RO ? RO.realUserPropertiesAnonymous : ' πραγματικά ακίνητα χρηστών. Ανώνυμα και συγκεντρωτικά.'}</p>
         </div>

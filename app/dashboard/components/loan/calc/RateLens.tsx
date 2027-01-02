@@ -63,7 +63,7 @@ export function RateLens({
             </div>
           ))}
         </div>
-        <div style={{padding:'10px 13px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderLeft:'3px solid var(--border-default)',borderRadius:10,marginBottom:14}}>
+        <div style={{borderTop: '1px solid var(--hairline)', padding: '8px 0',marginBottom:14}}>
           <p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.55,fontFamily: T.font.sans}}>
             {varShownMonthly<fixedRefMonthly
               ? (LN ? LN.todayTheVariableRate(fmtEur(fixedRefMonthly-varShownMonthly)) : `Σήμερα το κυμαινόμενο έχει χαμηλότερη δόση κατά ${fmtEur(fixedRefMonthly-varShownMonthly)} τον μήνα, όμως η δόση μεταβάλλεται με το Euribor.`)
@@ -116,7 +116,7 @@ export function RateLens({
             </div>
           ))}
         </div>
-        <div style={{background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius:10,padding:'14px 18px',textAlign:'center' as const}}>
+        <div style={{borderTop: '1px solid var(--hairline)', padding: '16px 0',textAlign:'center' as const}}>
           <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',marginBottom:4,fontFamily: T.font.sans}}>{LN ? LN.estimatedTotalSaving : 'Εκτιμώμενη συνολική εξοικονόμηση'}</p>
           <p style={{fontSize:28,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:700}}>{fmtEur(spitiSv)}</p>
           <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:6,fontFamily: T.font.sans}}>{fmtEur(spitiSv/Math.max(Y*12,1))}{LN ? LN.aMonthSaved : ' τον μήνα εξοικονόμηση'}</p>

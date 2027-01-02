@@ -212,8 +212,8 @@ const sentence = (s: string) => (/[.!;·…]$/.test(s.trim()) ? s.trim() : `${s.
 
 // Τι λέει το InfoBanner για κάθε τιμή που δεν περνά τον έλεγχό της.
 const INVALID_SAY: Record<string, string> = {
-  afm: 'Το ΑΦΜ δεν περνά τον έλεγχο.', provider_afm: 'Το ΑΦΜ δεν περνά τον έλεγχο.',
-  atak: 'Ο ΑΤΑΚ δεν περνά τον έλεγχο.', ama: 'Ο ΑΜΑ δεν περνά τον έλεγχο.',
+  afm: 'Το ΑΦΜ δεν είναι σωστό. Έλεγξε τα ψηφία.', provider_afm: 'Το ΑΦΜ δεν είναι σωστό. Έλεγξε τα ψηφία.',
+  atak: 'Ο ΑΤΑΚ δεν είναι σωστός. Έλεγξε τα ψηφία.', ama: 'Ο ΑΜΑ δεν είναι σωστός. Έλεγξε τα ψηφία.',
   period_from: 'Η περίοδος είναι ανάποδη: το «από» είναι μετά το «έως».',
 };
 
@@ -608,11 +608,14 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
     const facts: [string, string][] = [
       ...(many ? [[W ? W.property : 'Ακίνητο', targetName] as [string, string]] : []),
       ...(edited.doc_type === 'bill' && edited.due_date ? [[W ? W.due : 'Λήξη πληρωμής', fd(edited.due_date)] as [string, string]] : []),
-      [W ? W.savedIn : 'Το βρίσκεις', savedInfo.join(', ')],
     ];
+    // ΟΙ ΠΡΟΟΡΙΣΜΟΙ ΣΕ ΜΙΑ ΕΥΘΕΙΑ (απόφαση ιδιοκτήτη, 01/01/2027): έπεφταν τρεις και ένας.
+    // Η σειρά είναι της σημασίας, όπως τους γράφει η καταχώρηση: πρώτα αυτό που πληρώνεις.
+    const folder = navLabel('documents');
+    const places = savedInfo.map(t => (t === folder && savedInfo.length > 1 ? folder.split(' ')[0] : t));
     const bulk = offersBulk(kind?.value, file, sniffOutcome) && onBulkImport;
-    const next = bulk ? { label: W ? W.bulkAll : 'Καταχώρησε όλα τα ακίνητα', go: () => bulk(file) }
-      : kind?.value === 'e2' && onOpenAccounting ? { label: W && S ? W.openIn(S.nav.accounting) : `Άνοιγμα στη ${navLabel('accounting')}`, go: onOpenAccounting }
+    const next = bulk ? { label: W ? W.bulkAll : 'Καταχώρησε όλα', go: () => bulk(file) }
+      : kind?.value === 'e2' && onOpenAccounting ? { label: W && S ? W.openIn(S.nav.accounting) : `Στη ${navLabel('accounting')}`, go: onOpenAccounting }
       : onClose ? { label: W ? W.finish : 'Τέλος', go: onClose } : null;
     return (
       <div className="scan-done">
@@ -637,6 +640,10 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
               </dd>
             </div>
           )}
+          <div data-places={places.length > 1 || undefined}>
+            <dt>{W ? W.savedIn : 'Το βρίσκεις'}</dt>
+            {places.map(t => <dd key={t}>{t}</dd>)}
+          </div>
         </dl>
         {(contactState === 'error' || contactState === 'dpa') && (
           <p role="alert" style={{ ...TT.caption, color: 'var(--warning)', margin: `${T.sp.sm}px 0 0` }}>
@@ -852,7 +859,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
         : error === 'big' ? 'Το αρχείο είναι πολύ μεγάλο για ανάγνωση'
         : 'Η υπηρεσία ανάγνωσης δεν είναι διαθέσιμη τώρα';
       const tips = error === 'unreadable'
-        ? ['Τράβα τη φωτογραφία με καλό φως, ίσια, να χωράει όλο το έγγραφο', 'Αν έχεις PDF από τον πάροχο/φορέα, ανέβασέ το, διαβάζεται καλύτερα']
+        ? ['Τράβα τη φωτογραφία με καλό φως, ίσια, να χωράει όλο το έγγραφο', 'Το PDF του παρόχου, αν το έχεις, διαβάζεται καλύτερα']
         // Ρύθμιση «κλειδί AI» δεν υπάρχει στον λογαριασμό: την ανάγνωση την ενεργοποιούμε εμείς.
         : error === 'key_missing' ? ['Συμπλήρωσε τα πεδία χειροκίνητα και αποθήκευσε κανονικά', 'Η αυτόματη ανάγνωση ενεργοποιείται από εμάς· δεν χρειάζεται καμία ρύθμιση από εσένα']
         : error === 'save' ? ['Δοκίμασε ξανά, τα στοιχεία διατηρούνται']

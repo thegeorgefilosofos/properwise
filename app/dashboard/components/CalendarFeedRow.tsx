@@ -42,7 +42,7 @@ export default function CalendarFeedRow({ userId }: { userId: string }) {
 
   const rotate = async () => {
     const { token: fresh, error } = await feedStore.rotate(supabase);
-    if (error || !fresh) { notifyError(C ? C.feed.notRotated : 'Η διεύθυνση δεν άλλαξε'); return; }
+    if (error || !fresh) { notifyError(C ? C.feed.notRotated : 'Η διεύθυνση δεν άλλαξε. Δοκίμασε ξανά.'); return; }
     setToken(fresh);
   };
 

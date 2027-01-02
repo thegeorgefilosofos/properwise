@@ -28,7 +28,7 @@
 // δαπάνες τα δίνει ο χρήστης.
 // ═══════════════════════════════════════════════════════════════════════════
 import { rentalIncomeTax, marginalRate, rentalBracketsForYear } from '@/lib/billing/greekTax'
-import { presumptiveDeductionRateForYear } from '@/lib/billing/presumptive'
+import { presumptiveDeductionRateForYear, presumptiveSplit } from '@/lib/billing/presumptive'
 import { parseAmount } from '@/lib/core/greek'
 import { roundHalfUp } from '@/lib/core/money'
 
@@ -88,13 +88,13 @@ const pos = (n: number): number => (isFinite(n) && n > 0 ? n : 0)
  */
 export function marginalTaxOn(taxable: number, otherTaxable: number, year: number): number {
   const brackets = rentalBracketsForYear(year)
-  return rentalIncomeTax(otherTaxable + pos(taxable), brackets) - rentalIncomeTax(pos(otherTaxable), brackets)
+  // Η αφαίρεση δύο μεγάλων ποσών αφήνει θόρυβο πάνω στο μισό λεπτό: 25,555 γινόταν 25,55499…
+  return Number((rentalIncomeTax(otherTaxable + pos(taxable), brackets) - rentalIncomeTax(pos(otherTaxable), brackets)).toFixed(6))
 }
 
 /** Η καθαρή απόδοση ενός ακινήτου, με όλα όσα το βαραίνουν. */
 export function propertyYield(input: YieldInput): YieldResult {
   const months = Math.min(12, Math.max(0, Math.round(input.monthsRented)))
-  const gross = pos(input.monthlyRent) * months
   const value = pos(input.value)
   const enfia = pos(input.enfia)
   const expenses = pos(input.expenses)
@@ -107,8 +107,8 @@ export function propertyYield(input: YieldInput): YieldResult {
   // Ο τρόπος είσπραξης μετράει ΜΟΝΟ όταν ισχύει η κύρωση (χρήσεις από το 2027,
   // ν. 5222/2025)· ως τότε η έκπτωση δίνεται ολόκληρη — δες `bankReceiptMatters`.
   const rate = presumptiveDeductionRateForYear(input.year, input.viaBank)
-  const taxable = gross * (1 - rate)
-  const otherTaxable = other * (1 - rate)
+  const { gross, deduction, taxable } = presumptiveSplit(pos(input.monthlyRent) * months, rate)
+  const otherTaxable = presumptiveSplit(other, rate).taxable
 
   // ΣΤΟ ΛΕΠΤΟ, ΟΠΩΣ ΤΟΝ ΓΡΑΦΕΙ Η ΑΝΑΛΥΣΗ (έλεγχος υπολογιστών, 23/12/2026):
   // 113€ × 6 έδιναν φόρο 96,615 και καθαρά που δεν έβγαιναν από την αφαίρεση
@@ -121,7 +121,7 @@ export function propertyYield(input: YieldInput): YieldResult {
 
   return {
     gross,
-    deduction: gross - taxable,
+    deduction,
     taxable,
     tax,
     enfia,

@@ -1249,7 +1249,7 @@ function FileInner({ items, a }: { items: Item[]; a: FileActions }) {
       </div>
     );
   }
-  return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{items.map(i => <FileRow key={i.id} i={i} a={a}/>)}</div>;
+  return <div style={{ display: 'flex', flexDirection: 'column' }}>{items.map(i => <FileRow key={i.id} i={i} a={a}/>)}</div>;
 }
 
 // Στρογγυλό κουμπί ενέργειας πάνω από thumbnail (grid) — σκουρόχρωμο για αντίθεση.
@@ -1344,7 +1344,7 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
   const selectable = !!i.raw || !!i.url;
   return (
     <div onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
-      style={{ display: 'flex', alignItems: 'center', gap: 12, background: sel ? 'var(--accent-soft)' : 'var(--bg-elevated)', border: `1px solid ${sel ? 'var(--accent-border)' : 'var(--border-subtle)'}`, borderRadius: T.radius.inner, padding: '10px 14px', transition: `background 0.14s ${T.ease.standard}` }}>
+      style={{ display: 'flex', alignItems: 'center', gap: 12, background: sel ? 'var(--accent-soft)' : 'transparent', borderTop: '1px solid var(--hairline)', padding: '12px 0', transition: `background 0.14s ${T.ease.standard}` }}>
       {(!compact || sel) && <div style={{ width: 18, display: 'flex', flexShrink: 0 }}>{selectable && (shown || sel) && <SelectBox checked={sel} onChange={() => a.onToggleSel(i.id)} label={(AR ? AR.select2(i.title) : `Επιλογή ${i.title}`)}/>}</div>}
       {i.isImage && i.url
         ? <RuntimeImg src={i.url} alt="" onClick={() => a.onOpenLightbox(i)} style={{ width: 44, height: 44, borderRadius: T.radius.badge, objectFit: 'cover', flexShrink: 0, cursor: 'pointer', border: '1px solid var(--border-subtle)' }}/>
@@ -1355,14 +1355,14 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="po-elide" title={i.title} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', maxWidth: 360 }}>{shownName(i)}</span>
           {i.pending && <span role="img" aria-label={AR ? AR.pending : 'Σε εκκρεμότητα'} title={AR ? AR.pending : 'Σε εκκρεμότητα'} style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--warning)', flexShrink: 0 }} />}
-          <OriginTag i={i} hide={a.showFolder ? folderLabel(i.folder) : undefined}/>
+          {!compact && <OriginTag i={i} hide={a.showFolder ? folderLabel(i.folder) : undefined}/>}
           {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontWeight: 600 }}>{show(folderLabel(i.folder))}</span>}
         </div>
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
           {/* Κομμάτια που δεν σπάνε, τελείες που δεν μένουν στην άκρη (MonthGroups.tsx Segs). */}
           <Segs parts={[compact && i.value != null ? fe(i.value) : null, i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, ...(i.note ? i.note.split(' · ') : [])]}/>
           {/* Το αρχικό όνομα σε δική του γραμμή, κομμένο, όπως στα πλακίδια. */}
-          {i.originalName && <div className="po-elide" title={i.originalName}>{AR ? AR.original2(i.originalName) : `Αρχικό: ${i.originalName}`}</div>}
+          {compact ? null : <>{i.originalName && <div className="po-elide" title={i.originalName}>{AR ? AR.original2(i.originalName) : `Αρχικό: ${i.originalName}`}</div>}</>}
         </div>
       </div>
       {i.value != null && !compact && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fe(i.value)}</span>}
@@ -1510,7 +1510,7 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
   const yearField = doc ? (docForm(doc)?.groups || []).flatMap(g => g.rows.flat()).find(f => f.key === 'tax_year') : undefined;
 
   return (
-    <div style={{ border: `1px solid ${d.status === 'saved' ? 'var(--positive-border)' : d.status === 'failed' || d.status === 'error' ? 'var(--warning-border)' : 'var(--border-subtle)'}`, borderRadius: T.radius.inner, background: 'var(--bg-elevated)', padding: '10px 12px' }}>
+    <div style={{ borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
       {/* Κεφαλίδα γραμμής */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         {busyRow ? <RowSpinner/> : (
@@ -1529,10 +1529,10 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
           </div>
         </div>
         {d.status === 'saved' && (d.saved || []).map(t => (
-          <span key={t} style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--positive)', background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', borderRadius: T.radius.pill, padding: '2px 8px', whiteSpace: 'nowrap' }}>{t}</span>
+          <span key={t} style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{t}</span>
         ))}
         {d.status === 'ready' && (v.blocking.length > 0 || v.invalid.length > 0) && (
-          <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--warning)', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: T.radius.pill, padding: '2px 8px', whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--warning)', whiteSpace: 'nowrap' }}>
             {v.blocking.length ? (AR ? AR.needsFillingIn : 'Χρειάζεται συμπλήρωση') : (AR ? AR.checkTheDetails : 'Έλεγχος στοιχείων')}
           </span>
         )}

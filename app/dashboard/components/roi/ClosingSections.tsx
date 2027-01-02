@@ -47,7 +47,7 @@ export function TaxSection({
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {term === 'short' && (<>
         {!empty && (
-          <div style={{ marginTop: 0, padding: '12px 14px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+          <div style={{ marginTop: 0, borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
               <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: SANS }}>{RO ? RO.shortTermFeesPer : 'Τέλη βραχυχρόνιας, τον χρόνο'}</span>
             </div>
@@ -103,7 +103,7 @@ export function TaxSection({
         δεν μεταβάλλεται με τον διακόπτη — η υπόθεση μένει ορατή και ειλικρινής
         αντί να δείχνει απώλεια που δεν συμβαίνει ακόμη. */}
     {!empty && (
-      <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+      <div style={{ marginTop: 12, borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
         <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: SANS, marginBottom: 10 }}>{RO ? RO.taxAssumptions : 'Φορολογικές παραδοχές'}</span>
         {!strBusinessNote && <Toggle checked={rentsBank} onChange={setRentsBank}
           label={RO ? RO.rentIsCollectedThrough : 'Τα ενοίκια εισπράττονται μέσω τράπεζας'}
@@ -166,7 +166,7 @@ export function LeversSection({ pro }: { pro: boolean }) {
 export function SourcesCard() {
   const RO = useAppEn('returns');
   return (
-    <div style={{ ...card, padding: '13px 16px' }}>
+    <div className="roi-note" style={{ ...card, padding: '16px 0' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
         <Info size={14} style={{ color: 'var(--text-tertiary)', flexShrink: 0, marginTop: 2 }} />
         <div>

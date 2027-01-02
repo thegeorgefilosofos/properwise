@@ -26,6 +26,7 @@ import CashHero from '@/app/dashboard/components/CashHero';
 import E9Onboard from '@/app/dashboard/components/E9Onboard';
 import TodayPanel from '@/app/dashboard/components/TodayPanel';
 import { todayActions, monthNet } from '@/lib/home/today';
+import { asDemo } from './story';
 import { rentDueThisMonth } from '@/lib/home/rentTap';
 import { cashPosition } from '@/lib/home/cash';
 import { buildAgenda } from '@/lib/home/agenda';
@@ -148,6 +149,8 @@ const params = new URLSearchParams(location.search);
 const n = Number(params.get('n') || 200);
 const which = params.get('c') || 'portfolio';
 const bench = portfolio(n, Number(params.get('str')) || 0);
+// ΤΟ ΑΚΙΝΗΤΟ ΤΗΣ ΑΡΧΙΚΗΣ (`&story=1`, 02/01/2027): μόνο για τις εικόνες του scripts/readme.
+if (params.get('story')) asDemo(bench);
 
 // Τα εισερχόμενα δεν βγαίνουν από το `portfolio()`: το InboundInbox διαβάζει
 // τον δικό του πίνακα και χωρίς γραμμές δεν αποδίδει τίποτα (by design).
@@ -524,7 +527,7 @@ const OVERVIEW_PROPERTY = {
   // p0 διάβαζε το περσινό ποσό των ρυθμίσεων (428€). Το καθαρό της κορυφής και
   // της Λογιστικής (lib/accounting/net.ts) διέφεραν από τον πάγκο, όχι από την εφαρμογή.
   ...pick(bench.rows.user_properties[0] as Record<string, unknown>,
-    ['rental_mode', 'status_detail', 'value', 'obj_value', 'target_rent', 'sqm']),
+    ['rental_mode', 'status_detail', 'value', 'obj_value', 'target_rent', 'sqm', ...(params.get('story') ? ['year_built', 'floor', 'bedrooms'] : [])]),
 };
 // Τα στοιχεία του ίδιου ακινήτου όπως τα διαβάζει η φόρμα: ο τύπος με τον
 // κωδικό του μητρώου (lib/property/types.ts), όχι με το ελληνικό όνομα.
@@ -881,7 +884,7 @@ const VIEWS: Record<string, () => React.ReactElement> = {
 // Οι διευθύνσεις είναι προφανώς πλασματικές, όπως κάθε παράδειγμα του έργου·
 // το μήκος του πρώτου τίτλου μένει, γιατί αυτό δοκιμάζει την αποκοπή.
 const BENCH_PROPS = [
-  { id: 'p0', name: 'Διαμέρισμα Οδός Παραδείγματος 12, τρίτος όροφος, κέντρο Αθήνας', status: 'Βραχυχρόνια μίσθωση', address: 'Οδός Παραδείγματος 12, Αθήνα' },
+  { id: 'p0', name: 'Διαμέρισμα Οδός Παραδείγματος 12, τρίτος όροφος, κέντρο Αθήνας', status: params.get('story') ? 'Μακροχρόνια μίσθωση' : 'Βραχυχρόνια μίσθωση', address: 'Οδός Παραδείγματος 12, Αθήνα' },
   { id: 'p1', name: 'Στούντιο στο κέντρο', status: 'Μακροχρόνια μίσθωση', address: 'Οδός Παραδείγματος 14, Αθήνα' },
 ];
 
