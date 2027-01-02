@@ -339,6 +339,7 @@ export const TENANTS_EN = {
   // ── «Από την αγγελία στο μισθωτήριο» (LeasePath, lib/rent/leasePath.ts) ──
   path: {
     title: 'From listing to lease',
+    guide: { label: 'Every step in detail', href: '/en/guides/from-listing-to-lease-greece' },
     progress: (done, total) => `${done} of ${total}`,
     steps: {
       pea: { title: 'Energy class', cta: 'Add' },

@@ -98,6 +98,8 @@ export function hasLeaseDoc(rows: readonly LeaseDocRow[], t: { id: string; full_
 }
 
 export interface LeasePathWords {
+  /** Ο δημόσιος οδηγός των ίδιων βημάτων, στη γλώσσα της οθόνης. */
+  guide: { label: string; href: string };
   title: string;
   progress: (done: number, total: number) => string;
   steps: Record<LeasePathKey, { title: string; cta: string }>;
@@ -109,6 +111,7 @@ export interface LeasePathWords {
 
 export const LEASE_PATH_WORDS: LeasePathWords = {
   title: 'Από την αγγελία στο μισθωτήριο',
+  guide: { label: 'Κάθε βήμα αναλυτικά', href: '/odigos/apo-tin-aggelia-sto-misthotirio' },
   progress: (done, total) => `${done} από ${total}`,
   steps: {
     pea: { title: 'Ενεργειακή κλάση', cta: 'Συμπλήρωση' },
