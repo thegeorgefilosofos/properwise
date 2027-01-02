@@ -81,6 +81,8 @@ export const ENFIA_EN = {
   perInstalment: (n: number) => `Per installment, ${n} installments`,
   sayMonthly: (a: string, m: string) => `ENFIA ${a} a year, ${m} a month.`,
   sayInstalments: (a: string, n: number, i: string) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,
+  notDue: (cap: string) => `To pay: up to ${cap} isn’t collected`,
+  sayNotDue: (a: string) => `ENFIA ${a} a year, nothing to pay.`,
   sayOnce: (a: string) => `ENFIA ${a} a year, paid at once.`,
   value: 'Taxable value (estimate)', valueStated: 'Taxable value, from the assessment',
   more: 'Do you have the assessment notice?', stated: 'Property value',

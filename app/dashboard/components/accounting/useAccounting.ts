@@ -60,7 +60,7 @@ import { enfiaForYear, useEnfiaSettings, type EnfiaState } from '../useEnfia'
 import * as billStore from '@/lib/data/bills'
 import { billsWithoutExpense, type LedgerBill, type LedgerExpense } from '@/lib/expenses/ledger'
 import { loanCalendarYear } from '@/lib/loans/progress'
-import { soleBrackets, soleMinIncome } from '@/lib/accounting/businessScale'
+import { soleBrackets, soleMinIncome, SOLE_YEARS, type SoleYears } from '@/lib/accounting/businessScale'
 import { isGroupDeductible } from '@/lib/expenses/groups'
 import {
   rentalRowsForYear, BUSINESS_INCOME_ROWS_2026, BUILDING_DEPRECIATION_RATE, bracketRows,
@@ -110,6 +110,14 @@ const rentByMonth = (rows:{ period_year?:number|null; period_month?:number|null;
 export type AccountingProps = { propertyId:string; userId:string; profileType?:'individual'|'professional'; legalForm?:DossierLegalForm; plan?:PlanId; status?:PropertyStatus; onNavigate?:(tab:string)=>void
   /** Αλλάζει όταν αποθηκεύτηκαν στοιχεία ακινήτου έξω από την καρτέλα (οδηγός): όλα ξαναδιαβάζονται. */
   reloadKey?:number }
+
+/** Όποιος είχε τσεκάρει «πρώτη τριετία» πριν από τη λίστα των ετών την κρατά. */
+const readYears = (raw: string | null): SoleYears => {
+  const hit = SOLE_YEARS.find(y => y === raw)
+  if (hit) return hit
+  try { return localStorage.getItem('acc_first3') === '1' ? 'first3' : 'later' } catch { return 'later' }
+}
+const writeYears = (y: SoleYears) => y
 
 export function useAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', onNavigate, reloadKey=0 }: AccountingProps) {
   const supabase = createClient()
@@ -179,7 +187,9 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // Επιχειρηματικές παράμετροι (τοπικές, προαιρετικές): ετήσιες εισφορές ΕΦΚΑ,
   // πρώτη τριετία δραστηριότητας, ποσοστό διανομής κερδών νομικού προσώπου.
   const [ekfa,setEkfa] = useRemembered<number|''>('acc_ekfa', readNum, writeNum, '')
-  const [firstYears,updateFirstYears] = useRememberedFlag('acc_first3')
+  // Έτη δραστηριότητας: κρίνουν τον μισό συντελεστή, την προκαταβολή και το ελάχιστο εισόδημα.
+  const [soleYears,updateSoleYears] = useRemembered<SoleYears>('acc_years', readYears, writeYears, 'later')
+  const firstYears = soleYears==='first3'
   const [distribution,setDistribution] = useState<number|''>('')
   // ══ ΤΟ ΤΣΕΚ ΤΩΝ ΑΝΕΙΣΠΡΑΚΤΩΝ ΑΝΗΚΕΙ ΣΕ ΑΚΙΝΗΤΟ, ΟΧΙ ΣΤΗΝ ΟΘΟΝΗ ═══════════
   // Ηταν σκέτο `useState(false)` κι η καρτέλα δεν ξεφορτώνεται με την αλλαγή
@@ -763,7 +773,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
           // ΤΟ ΤΕΚΜΑΡΤΟ ΕΛΑΧΙΣΤΟ ΕΙΝΑΙ ΠΟΣΟ ΤΟΥ ΕΤΟΥΣ: ακολουθεί τον κατώτατο
           // μισθό. Περνιόταν καρφωμένο στο ποσό του 2025 ό,τι έτος κι αν είχε
           // διαλέξει ο χρήστης — 700€ φανταστικό εισόδημα στη χρήση 2024.
-          presumptiveMinIncome: elpForm==='sole'&&grossIncome>0 ? soleMinIncome(minNetIncome.amount, firstYears) : undefined, enfia:0,
+          presumptiveMinIncome: elpForm==='sole'&&grossIncome>0 ? soleMinIncome(minNetIncome.amount, soleYears) : undefined, enfia:0,
           climateLevy: shortLevy, municipalTax: shortMunicipal,
           otherCashExpenses: Math.max(0,expensesTotal-deductibleTotal), loanPrincipal: Math.max(0,loanAnnual-loanInterestYear), uncollectedIncome:uncollectedRent, uncashedIncome:uncollectedRent+rentNotYetDue, brackets: rentalBracketsForYear(year) }
       : { regime, grossIncome, enfia, enfiaBasis: enfiaSource==='none' ? undefined : enfiaSource, overrideIncomeTax: strBusiness ? myTaxShare ?? 0 : myTaxShare, strBusiness, presumptiveRate: presumptiveDeductionRateForYear(year, rentsBank, regime==='individual_shortterm' ? shortSummary.nightsByMonth : rentByMonth(rent, year)),
@@ -780,7 +790,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
           climateLevy: shortLevy, municipalTax: shortMunicipal,
           otherCashExpenses: expensesTotal, loanPrincipal: loanAnnual, uncollectedIncome:uncollectedRent, uncashedIncome:uncollectedRent+rentNotYetDue,
           legallyClaimedUncollected: claimedUncollected, brackets: rentalBracketsForYear(year) }
-  ),[businessMode,year,elpForm,age,children,firstYears,distribution,ekfa,buildingDepr,claimedUncollected,rentsBank,rent,shortSummary,regime,grossIncome,enfia,enfiaSource,myTaxShare,strBusiness,expensesTotal,deductibleTotal,inventoryDepr,loanInterestYear,loanAnnual,uncollectedRent,rentNotYetDue,shortLevy,shortMunicipal,minNetIncome.amount])
+  ),[businessMode,year,elpForm,age,children,firstYears,soleYears,distribution,ekfa,buildingDepr,claimedUncollected,rentsBank,rent,shortSummary,regime,grossIncome,enfia,enfiaSource,myTaxShare,strBusiness,expensesTotal,deductibleTotal,inventoryDepr,loanInterestYear,loanAnnual,uncollectedRent,rentNotYetDue,shortLevy,shortMunicipal,minNetIncome.amount])
 
   // Συμβουλευτική, προτάσεις με αξία από τα πραγματικά δεδομένα (καθαρές, όχι θόρυβος).
   const advisory = useMemo(()=>buildAdvisory({
@@ -1130,7 +1140,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     supabase, branding, reportBuilderOpen, setReportBuilderOpen, journalOpen, setJournalOpen,
     splitOpen, setSplitOpen, adjustOpen, setAdjustOpen, genOfficial, setGenOfficial,
     genOfficialCert, loading, readFailed, year, setYear, mode, elpForm, setElp, elp, age, ekfa,
-    firstYears, updateFirstYears, distribution, setDistribution, claimedUncollected,
+    firstYears, soleYears, updateSoleYears, distribution, setDistribution, claimedUncollected,
     setClaimedUncollected, rentsBankOverride, setRentsBankOverride, xferSide, setXferSide,
     xferPrice, setXferPrice, xferFirstHome, setXferFirstHome, xferAgent, setXferAgent, openAdvisory,
     xferMarried, setXferMarried, xferChildren, setXferChildren,

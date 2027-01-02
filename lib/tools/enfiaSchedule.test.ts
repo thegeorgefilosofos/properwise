@@ -19,7 +19,8 @@ const eq = (a: number, b: number, tol = 0.005) => Math.abs(a - b) <= tol
   // Βήματα με άσχημα δεκαδικά επίτηδες: 180,28 / 12 = 15,0233…
   // Το 0,07 είναι εδώ γιατί ΕΒΓΑΖΕ ΑΡΝΗΤΙΚΗ δωδέκατη δόση με στρογγυλοποίηση.
   for (const annual of [180.28, 1026, 1, 0.07, 0.11, 4171.5, 12345.67, 999.99]) {
-    const rows = enfiaInstalments(annual, 2026)
+    // Έως 1€ υπάρχει μόνο ως μερίδιο ακινήτου, με τις δόσεις του συνόλου.
+    const rows = enfiaInstalments(annual, 2026, annual <= 1 ? 12 : undefined)
     const sum = rows.reduce((a, r) => a + r.amount, 0)
     if (!eq(sum, annual, 0.0001)) { allSum = false; console.log(`    ↯ ${annual} → ${sum}`) }
     if (rows.some(r => r.amount < 0)) allPositive = false
@@ -59,6 +60,9 @@ const eq = (a: number, b: number, tol = 0.005) => Math.abs(a - b) <= tol
   const r1200 = enfiaInstalments(1200, 2026)
   ok('1.200€: 12 × 100€', r1200.length === 12 && r1200.every(x => eq(x.amount, 100)))
   ok('119,99€: 11 δόσεις', enfiaInstalmentCount(119.99) === 11)
+  ok('έως 1€ δεν είναι απαιτητός: καμία δόση', enfiaInstalmentCount(1) === 0 && enfiaInstalmentCount(0.4) === 0 && enfiaInstalments(1, 2026).length === 0)
+  ok('1,01€: μία δόση', enfiaInstalmentCount(1.01) === 1)
+  ok('μερίδιο 0,80€ από σύνολο με 12 δόσεις πληρώνεται', enfiaInstalments(0.8, 2026, 12).length === 12)
   ok('το ανώτατο μένει 12', enfiaInstalmentCount(1_000_000) === ENFIA_INSTALMENTS)
   let floorOk = true
   for (let a = 10; a <= 300; a += 0.37) {

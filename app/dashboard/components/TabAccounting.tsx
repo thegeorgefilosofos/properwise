@@ -15,7 +15,8 @@ import E2ReconcileCard from './E2ReconcileCard'
 import { Landmark, Lock, Unlock } from 'lucide-react'
 import { art15ZeroChildren, rentalBracketsForYear, RENTAL_TAX_BRACKETS_2026, bracketsLabelForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, BUSINESS_INCOME_BRACKETS_2026, NEW_PROFESSIONAL_BRACKETS_2026, CORPORATE_TAX_RATE_2026, advanceTaxRate, ADVANCE_TAX_RATE_COMPANY, DIVIDEND_WITHHOLDING_RATE, STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement'
-import { NEW_PROFESSIONAL_GROSS_CAP } from '@/lib/accounting/businessScale'
+import { NEW_PROFESSIONAL_GROSS_CAP, SOLE_YEARS, SOLE_YEARS_LABEL, soleMinIncome, type SoleYears } from '@/lib/accounting/businessScale'
+import { CustomSelect } from './UIComponents'
 import { FEATURE_MIN_PLAN, hasFeature, isTabPurchasable, planAtLeast, requiredPlanForTab } from '@/lib/billing/entitlements'
 import { PLANS } from '@/lib/billing/plans'
 import EnfiaPanel from './EnfiaPanel';
@@ -163,7 +164,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
     supabase, branding, reportBuilderOpen, setReportBuilderOpen, journalOpen, setJournalOpen,
     splitOpen, setSplitOpen, adjustOpen, setAdjustOpen, genOfficial, setGenOfficial,
     genOfficialCert, loading, readFailed, year, setYear, mode, elpForm, setElp, elp, age, ekfa,
-    firstYears, updateFirstYears, distribution, setDistribution, claimedUncollected,
+    firstYears, soleYears, updateSoleYears, distribution, setDistribution, claimedUncollected,
     setClaimedUncollected, rentsBankOverride, setRentsBankOverride, xferSide, setXferSide,
     xferPrice, setXferPrice, xferFirstHome, setXferFirstHome, xferAgent, setXferAgent, openAdvisory,
     xferMarried, setXferMarried, xferChildren, setXferChildren,
@@ -752,26 +753,26 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
             <div style={{ display:'flex', flexDirection:'column', gap: 4, minWidth:150 }}>
               <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{X ? X.efka : 'Εισφορές ΕΦΚΑ / έτος'}</span>
               <AmountInput aria-label={X ? X.efkaLabel : 'Εισφορές ΕΦΚΑ ανά έτος'} value={ekfa} onValue={v=>updateEkfa(v===''?'':Number(v))} placeholder=""
-                onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-default)'}
-                style={{ width:110, height:T.h.lg, padding:'10px 16px', borderRadius:10, border:'1px solid var(--border-default)', background:'var(--bg-elevated)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
+                onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-control)'}
+                style={{ width:110, height:T.h.lg, padding:'10px 16px', borderRadius:10, border:'1px solid var(--border-control)', background:'var(--bg-surface)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
               <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{X ? X.efkaNote : 'Εκπίπτουν και μειώνουν το ταμείο.'}</span>
             </div>
           )}
           {elpForm==='sole'&&(
             <div style={{ display:'flex', flexDirection:'column', gap: 4, minWidth:150 }}>
               <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{X ? X.age : 'Ηλικία'}<InfoHint>{X ? X.ageNote : 'Μειωμένη κλίμακα νέων (έως 30 ετών).'}</InfoHint></span>
-              <input aria-label={X ? X.age : 'Ηλικία'} type="number" inputMode="numeric" min={16} max={99} value={age} onChange={e=>updateAge(e.target.value===''?'':Math.max(0,Number(e.target.value)))} placeholder={X ? X.agePlaceholder : 'Παράδειγμα: 30'}
+              <input aria-label={X ? X.age : 'Ηλικία'} type="number" inputMode="numeric" min={16} max={99} value={age} onChange={e=>updateAge(e.target.value===''?'':Math.max(0,Number(e.target.value)))} placeholder=""
                 title={X ? X.ageTitle : 'Προαιρετικό. Ενεργοποιεί τη μειωμένη κλίμακα νέων (ν. 5246/2025) στην ατομική επιχείρηση.'}
-                onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-default)'}
-                style={{ width:90, height:T.h.lg, padding:'10px 16px', borderRadius:10, border:'1px solid var(--border-default)', background:'var(--bg-elevated)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
+                onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-control)'}
+                style={{ width:90, height:T.h.lg, padding:'10px 16px', borderRadius:10, border:'1px solid var(--border-control)', background:'var(--bg-surface)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
             </div>
           )}
           {elpForm==='sole'&&(
             <div style={{ display:'flex', flexDirection:'column', gap: 4, minWidth:150 }}>
               <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{X ? X.children : 'Εξαρτώμενα τέκνα'}<InfoHint>{X ? X.childrenNote(art15ZeroChildren(year)) : <>Μειωμένοι συντελεστές στα τρία πρώτα κλιμάκια. Με {art15ZeroChildren(year)} ή περισσότερα, μηδενικός φόρος στα δύο πρώτα.</>}</InfoHint></span>
               <input aria-label={X ? X.children : 'Εξαρτώμενα τέκνα'} type="number" inputMode="numeric" min={0} max={20} value={children} onKeyDown={e=>{ if(e.key==='-'||e.key==='e'||e.key==='+'||e.key==='.'||e.key===',') e.preventDefault() }} onChange={e=>updateChildren(e.target.value===''?'':Math.min(20,Math.max(0,Math.floor(Number(e.target.value)||0))))}
-                onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-default)'}
-                style={{ width:90, height:T.h.lg, padding:'10px 16px', borderRadius:T.radius.inner, border:'1px solid var(--border-default)', background:'var(--bg-elevated)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
+                onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-control)'}
+                style={{ width:90, height:T.h.lg, padding:'10px 16px', borderRadius:T.radius.inner, border:'1px solid var(--border-control)', background:'var(--bg-surface)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
             </div>
           )}
           {elpForm==='company'&&(
@@ -786,10 +787,13 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{X ? X.dividendNote(fpRate(DIVIDEND_WITHHOLDING_RATE*100)) : <>Το μέρισμα φορολογείται επιπλέον με {fpRate(DIVIDEND_WITHHOLDING_RATE*100)}.</>}</span>
             </div>
           )}
-          <div style={{ display:'flex', flexDirection:'column', gap:6, justifyContent:'center', paddingLeft:14, borderLeft:'1px solid var(--border-subtle)', minWidth:220 }}>
-            <Check checked={firstYears} onChange={updateFirstYears} label={<span style={{ fontWeight:500, color:'var(--text-primary)' }}>{X ? X.newBusiness : 'Νέα επιχείρηση (πρώτη τριετία)'}</span>} align="start" />
+          <div style={{ display:'flex', flexDirection:'column', gap:6, minWidth:220, ...(elpForm==='sole' ? null : { justifyContent:'center', paddingLeft:14, borderLeft:'1px solid var(--border-subtle)' }) }}>
+            {elpForm==='sole' && <CustomSelect label={X ? X.soleYears : 'Έτη δραστηριότητας'} value={soleYears} onChange={v=>updateSoleYears(v as SoleYears)}
+              options={SOLE_YEARS.map(y=>({ value:y, label:X ? X.soleYearsOf[y] : SOLE_YEARS_LABEL[y] }))}/>}
+            {elpForm!=='sole' && <Check checked={firstYears} onChange={v=>updateSoleYears(v?'first3':'later')} label={<span style={{ fontWeight:500, color:'var(--text-primary)' }}>{X ? X.newBusiness : 'Πρώτη τριετία επιχείρησης'}</span>} align="start" />}
             {/* Κρέμασμα κάτω από την ετικέτα: κουτάκι 17 συν το κενό της σειράς. */}
-            <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight:1.5, paddingLeft: 17 + T.sp.sm }}>{X ? X.newBusinessNote(fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100), fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100), eur(NEW_PROFESSIONAL_GROSS_CAP)) : <>Πρώτα 3 έτη: 1ο κλιμάκιο {fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100)} (αντί {fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)}), ακαθάριστα έως {feWhole(NEW_PROFESSIONAL_GROSS_CAP)}, μισή προκαταβολή, χωρίς ελάχιστο εισόδημα.</>}</span>
+            {elpForm==='sole' && (soleYears==='fourth'||soleYears==='fifth') && <span style={{ fontSize:12, color:'var(--text-tertiary)', lineHeight:1.5 }}>{X ? X.soleYearsNote(eur(soleMinIncome(minNetIncome.amount, soleYears) ?? 0)) : <>Ελάχιστο εισόδημα {eur(soleMinIncome(minNetIncome.amount, soleYears) ?? 0)}.</>}</span>}
+            {(elpForm!=='sole' || firstYears) && <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight:1.5, paddingLeft: elpForm==='sole' ? 0 : 17 + T.sp.sm }}>{X ? X.newBusinessNote(fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100), fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100), eur(NEW_PROFESSIONAL_GROSS_CAP)) : <>Πρώτο κλιμάκιο {fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100)} (αντί {fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)}), ακαθάριστα έως {feWhole(NEW_PROFESSIONAL_GROSS_CAP)}, μισή προκαταβολή, χωρίς ελάχιστο εισόδημα.</>}</span>}
           </div>
         </div>
       )}
