@@ -207,7 +207,7 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
 }
 
 // ── ΜΕ GOOGLE ΑΠΟ ΚΑΘΕ ΚΑΝΟΝΙΚΟ ΠΕΡΙΗΓΗΤΗ (02/01/2027) ──────────────────────────
-// Πρώτο κουμπί, πάνω από το email, και το πάτημα φεύγει προς την Google.
+// Πρώτο κουμπί, πάνω από το email. Το πάτημα φεύγει προς την Google.
 {
   const K = 'AppleWebKit/537.36 (KHTML, like Gecko)';
   const NORMAL = {
