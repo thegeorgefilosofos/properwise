@@ -11,7 +11,8 @@ import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { IDENTITY } from '@/lib/legal/identity';
 import { hardNavigate } from '@/lib/core/navigate';
-import { emailProblem, EMAIL_MSG } from '@/lib/auth/emailCheck';
+import { emailProblem, normalizeEmail, EMAIL_MSG } from '@/lib/auth/emailCheck';
+import { loginWasStopped, OAUTH_STOPPED_SAY } from '@/lib/auth/oauthStopped';
 import { continuation, carried } from '@/lib/auth/continuation';
 import { confirmFromQuery, deletedFromQuery, DELETED_SAY } from '@/lib/auth/confirmLanding';
 import type { Locale } from '@/lib/i18n/locale';
@@ -204,6 +205,7 @@ export default function LoginPage() {
       // ΑΠΟ 21/12/2026 Η ΠΕΡΙΠΤΩΣΗ ΑΥΤΗ ΕΧΕΙ ΔΙΚΗ ΤΗΣ ΔΙΕΥΘΥΝΣΗ (`confirm=elsewhere`,
       // lib/auth/confirmLanding.ts). Στο «failed» μένει ο σύνδεσμος που έληξε ή
       // πατήθηκε δεύτερη φορά: εκεί το email μπορεί να είναι ήδη επιβεβαιωμένο.
+      if (loginWasStopped(window.location.search)) setError(OAUTH_STOPPED_SAY[L ? 'en' : 'el'])
       if (elsewhereConfirm()) setConfirmedElsewhere(true)
       if (failedConfirm()) {
         setError(L ? L.confirmFailed : 'Ο σύνδεσμος δεν ισχύει πια. Αν το email έχει ήδη επιβεβαιωθεί, αρκεί η σύνδεση· αλλιώς, «Νέο email επιβεβαίωσης».')
@@ -255,7 +257,8 @@ export default function LoginPage() {
     const supabase = await authClient()
     const captchaToken = await captcha.token()
     if (captchaToken === null) { setError(captcha.failMessage()); setLoading(false); return }
-    const { error } = await supabase.auth.signInWithPassword({ email, password, options: captchaOptions(captchaToken) })
+    // Το «maria@gmail,com» περνούσε τον έλεγχο διορθωμένο και στελνόταν όπως γράφτηκε.
+    const { error } = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password, options: captchaOptions(captchaToken) })
     captcha.reset()
     if (error) {
       const message = await fail('Η σύνδεση δεν έγινε', L?.failed, error)
@@ -329,7 +332,7 @@ export default function LoginPage() {
     const captchaToken = await captcha.token()
     if (captchaToken === null) { setError(captcha.failMessage()); return }
     const { error } = await supabase.auth.resend({
-      type: 'signup', email: email.trim(),
+      type: 'signup', email: normalizeEmail(email),
       options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(afterSignIn())}`, ...captchaOptions(captchaToken) },
     })
     captcha.reset()

@@ -627,7 +627,10 @@ export function useDashboard() {
 
   useEffect(() => {
     const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const asked = await supabase.auth.getUser();
+      // ΤΟ ΔΙΚΤΥΟ ΠΟΥ ΕΠΕΣΕ ΔΕΝ ΕΙΝΑΙ ΑΠΟΣΥΝΔΕΣΗ (02/01/2027): τότε μιλά η συνεδρία της
+      // συσκευής. Τα δεδομένα τα φυλά η βάση σε κάθε ανάγνωση, όχι αυτή η γραμμή.
+      const user = asked.data.user ?? (asked.error?.name === 'AuthRetryableFetchError' ? (await supabase.auth.getSession()).data.session?.user : null);
       if (!user) { hardNavigate('/login'); return; }
       // Ο ΛΟΓΑΡΙΑΣΜΟΣ ΓΡΑΦΕΙΟΥ ΑΝΟΙΓΕΙ ΣΤΟΝ ΧΩΡΟ ΤΟΥ. Δεν έχει ακίνητα να δει
       // εδώ ούτε μπορεί να καταχωρήσει (η βάση το αρνείται, 20261104120000).

@@ -21,7 +21,6 @@ import {
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { PACK_FILES } from '@/lib/accounting/meetingPack';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
-import { ASSISTANT_NAME_EN as NOA } from '@/lib/i18n/en/noa';
 import { countEn } from '@/lib/i18n/en/guides/cite';
 import { LANDING_EN } from '@/lib/i18n/en/landing';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
@@ -147,22 +146,20 @@ export default function Page() {
       source: 'Example with illustrative amounts. Totals and gaps come from the same calculation as the portal.',
     },
     gets: {
-      over: 'What the accountant gets',
+      over: 'What you see',
       h: 'Every client with property, in one place',
       items: [
         { i: I.list, t: 'One client list', d: 'How ready each client is for the tax year, in one word. Those who can’t close come first, with what is missing in plain words.' },
-        { i: I.sheet, t: 'Form E2 in Excel', d: 'Columns with the form’s numbering, one sheet per tax number. Includes the E1 codes and ATAK numbers for the cross-check with form E9.' },
-        { i: I.building, t: 'The year by property', d: 'Rent as on form E2, short-term rentals at declarable gross, expenses by category and the owner’s share.' },
+        { i: I.building, t: 'The year by property', d: 'Rent as on form E2, short-term rentals without the climate resilience fee, expenses by category and the owner’s share.' },
         { i: I.check, t: 'Comparison with AADE', d: 'The pre-filled E2 is uploaded and the list shows whether it matches or how many differences were found.' },
         { i: I.message, t: 'Requests instead of calls', d: 'A request next to each gap. The owner sees it in their Accounting tab and closes it.' },
-        { i: I.download, t: 'One-click download', d: 'One Excel workbook per client, all in one folder, with numeric cells.' },
       ],
     },
     firm: {
-      id: 'firm', over: 'For the firm', h: 'Every client with one invitation',
+      id: 'firm', over: 'For the firm', h: `Invite up to ${INVITE_BATCH} clients at once`,
       p: 'The accountant invites clients from the firm’s workspace. Whoever accepts joins the list with their file.',
       rows: [
-        { t: 'A list or a CSV file', d: `Up to ${INVITE_BATCH} addresses at a time, sent from the firm’s address. Each client decides; nothing of theirs is visible before they say “yes”.` },
+        { t: 'A list or a CSV file', d: `Pasted or uploaded, sent from the firm’s address. Each client decides; nothing of theirs is visible before they say “yes”.` },
         { t: iw.reward.title, d: FIRM_REWARD_RULE_EN },
         ...(MYDATA_ON ? [{ t: 'myDATA', d: MYDATA_VIA_FIRM_EN }] : []),
       ],
@@ -189,8 +186,6 @@ export default function Page() {
         { t: 'It joins the firm’s list', d: 'With a firm account the link is pasted once and the client stays on the list.' },
       ],
       guards: [
-        { i: I.eye, t: 'Read-only', d: 'The client’s figures can’t be changed through the link. Anything missing is requested.' },
-        { i: I.clock, t: 'Expiry and revocation', d: `The link is valid for ${countEn(ACCOUNTANT_LINK_DAYS)} days. It can be revoked at any time and the old one stops at once.` },
         { i: I.shield, t: 'No third-party identity', d: 'No tenant, no guest, no supplier. Those stay in the owner’s file.' },
         { i: I.lock, t: 'Verification and history', d: 'Firm members open client files with two-step verification. Every opening is recorded in the firm’s history.' },
       ],
@@ -211,17 +206,6 @@ export default function Page() {
         { name: `${PACK_FILES.aade}/`, what: 'The original pre-filled form, once it has been uploaded.' },
       ],
       fine: 'File names are in Greek, as they appear in the zip.',
-    },
-    saved: {
-      over: 'Before it reaches the accountant',
-      h: 'Less typing, fewer phone calls',
-      rows: [
-        { t: 'Amounts', d: 'Numeric cells in the .xlsx. The calculation is the same as on screen, so file and screen never disagree.' },
-        { t: 'Short-term rentals', d: 'The climate resilience fee is already removed, since it isn’t income. A stay that crosses the new year is split by its nights.' },
-        { t: 'Co-ownership', d: 'Income and expenses are also shown for the owner’s share.' },
-        { t: 'Pending items', d: 'A request stays on the list as pending, with the date it was sent, until it is closed.' },
-        { t: NOA, d: `On the plans that include ${NOA}, from “${plan('owner')}”, the owner asks about their own data. For taxes and returns, ${NOA} explicitly refers them to an accountant.` },
-      ],
     },
     price: {
       over: 'Pricing',

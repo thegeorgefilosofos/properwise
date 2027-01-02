@@ -125,6 +125,8 @@ ${/* ── Ο ΣΥΝΔΕΣΜΟΣ ΓΙΑ ΠΕΛΑΤΕΣ: η κάρτα του λ
   font-size: 14px; line-height: 1.55; color: var(--text-secondary); white-space: pre-line; overflow-wrap: anywhere; }
 ${/* Η σελίδα του πελάτη σε στενό παράθυρο, όπως στο κινητό του. */''}
 .ac-phone { max-width: 440px; width: 100%; justify-self: center; }
+${/* Στο κινητό μένει η κάρτα του συνδέσμου (02/01/2027): η σελίδα έφτανε τα 11.600px. */''}
+@media (max-width: 760px) { .ac-phone, .ac-cl-wide { display: none; } }
 .ac-phone-body { padding: 24px 22px 20px; }
 .ac-phone .iv-h1 { font-size: clamp(28px, 3vw, 34px); }
 .ac-phone .iv-from-v { font-size: 16px; }
@@ -135,15 +137,16 @@ ${/* Η σελίδα του πελάτη σε στενό παράθυρο, όπ�
 .ac-link-rows > div { grid-template-columns: minmax(0, 1fr); gap: 4px; border-bottom: 0; border-top: 1px solid var(--hm-rule); padding: 18px 0 0; }
 @media (max-width: 767px) { .ac-link-rows { grid-template-columns: minmax(0, 1fr); } .ac-link-rows > div { padding: 16px 0; } }
 
-${/* ── ΤΑ ΕΞΙ ΠΟΥ ΠΑΙΡΝΕΙ Ο ΛΟΓΙΣΤΗΣ ΚΑΙ ΟΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ ─────────────── */''}
+${/* ── ΤΑ ΤΕΣΣΕΡΑ ΠΟΥ ΒΛΕΠΕΙ Ο ΛΟΓΙΣΤΗΣ ΚΑΙ ΟΙ ΔΥΟ ΕΓΓΥΗΣΕΙΣ ─────────────── */''}
 .ac-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 .ac-grid > li { display: grid; align-content: start; gap: 8px; padding-top: 20px; border-top: 1px solid var(--hm-rule); min-width: 0; }
 .ac-grid svg { color: var(--text-primary); margin-bottom: 4px; }
 .ac-grid h3 { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 600; letter-spacing: -0.015em; color: var(--text-primary); }
 .ac-grid p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; }
-.ac-grid.ac-four { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 48px; }
+.ac-grid.ac-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ac-grid.ac-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 48px; }
 @media (max-width: 1023px) { .ac-grid, .ac-grid.ac-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 599px) { .ac-grid, .ac-grid.ac-four { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+@media (max-width: 599px) { .ac-grid, .ac-grid.ac-four, .ac-grid.ac-pair { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 
 ${/* ── ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ ΤΗΣ ΠΡΟΣΒΑΣΗΣ, όπως το «Πώς δουλεύει» της αρχικής ── */''}
 .ac-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }

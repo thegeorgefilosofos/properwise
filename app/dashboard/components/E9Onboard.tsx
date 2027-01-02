@@ -222,9 +222,14 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
     setFile({ name: f.name, size: f.size, photo, url: photo ? URL.createObjectURL(f) : null });
     setFailure(null); setStage(null); setFound([null, null, null]); setShowSteps(false); setFocus(true); setStep('reading');
     // Ο αναλυτής και ο αναγνώστης PDF κατεβαίνουν μόνο τώρα: η κενή οθόνη μένει ελαφριά.
-    const [{ readPropertyPaper }, { buildDrafts, toText }] = await Promise.all([import('./myaadeRead'), import('@/lib/myaade/review')]);
-    const res = await readPropertyPaper(f, s => { if (seq === readSeq.current) setStage(s); });
+    // ΧΩΡΙΣ ΔΙΚΤΥΟ δεν κατεβαίνουν: η οθόνη «Διαβάζουμε» έμενε για πάντα (02/01/2027).
+    const got = await Promise.all([import('./myaadeRead'), import('@/lib/myaade/review')])
+      .then(async ([{ readPropertyPaper }, { buildDrafts, toText }]) => ({
+        buildDrafts, toText, res: await readPropertyPaper(f, s => { if (seq === readSeq.current) setStage(s); }),
+      })).catch(() => null);
     if (seq !== readSeq.current) return;
+    if (!got) { setFailure({ title: 'Η ανάγνωση σταμάτησε', hint: 'Έλεγξε τη σύνδεση και δοκίμασε ξανά.' }); setWay('e9'); toStart(); return; }
+    const { buildDrafts, toText, res } = got;
     if (!res.ok) { setFailure(res.failure); setWay('e9'); toStart(); return; }
     // ΛΟΓΑΡΙΑΣΜΟΣ Ή ΜΙΣΘΩΤΗΡΙΟ: γεμίζει η φόρμα της διεύθυνσης. Το μισθωτήριο λέει και ότι νοικιάζεται.
     if ('paper' in res) {

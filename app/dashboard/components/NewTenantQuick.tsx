@@ -8,7 +8,7 @@
 // βγάζουν δόσεις· η πλήρης φόρμα ανοίγει από το ίδιο παράθυρο με ό,τι έχει ήδη γραφτεί.
 // ═══════════════════════════════════════════════════════════════════════════
 import AmountInput from '@/app/dashboard/components/AmountInput';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Btn, Modal } from '@/components/Theme';
 import { notifyOk } from '@/components/Toast';
@@ -66,7 +66,8 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
         </div>
         <Field label={R.deposit}>
           <div className="wiz-suffix">
-            <input style={{ ...numInputStyle, paddingRight: 36 }} type="number" min={0} inputMode="decimal" value={extra.deposit_amount} onChange={put('deposit_amount')} onFocus={onFocus} onBlur={onBlur} />
+            <AmountInput style={{ ...numInputStyle, paddingRight: 36 }} value={extra.deposit_amount}
+              onValue={v => { setExtra(x => ({ ...x, deposit_amount: v })); typed(); }} onFocus={onFocus} onBlur={onBlur} />
             <span aria-hidden>€</span>
           </div>
         </Field>
@@ -112,16 +113,20 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
   };
 
   const close = async () => { if (!saving && (!lease.typed || await confirmDiscard())) onClose(); };
+  // ΕΝΑΣ ΕΝΟΙΚΙΑΣΤΗΣ ΑΝΑ ΑΠΟΘΗΚΕΥΣΗ (02/01/2027). Το Enter δεν περνά από το κουμπί που
+  // κλειδώνει: δύο Enter σε αργή σύνδεση έγραφαν δύο ενοικιαστές με διπλές δόσεις.
+  const writing = useRef(false);
   const save = async () => {
+    if (writing.current) return;
     const bad = !lease.draft.tenantName.trim() ? lease.problem()
       : !num(rent) ? (W ? W.tenant.needsRent : 'Γράψε το μηνιαίο μίσθωμα.')
       : !lease.leaseStart ? (W ? W.tenant.needsStart : 'Διάλεξε την έναρξη της μίσθωσης.')
       : extra.afm && !isValidAfm(extra.afm) ? R.afmWrong
       : lease.problem();
     if (bad) { setError(bad); return; }
-    setSaving(true); setError('');
-    const res = await writeTenant(supabase, { propertyId: property.id, userId, form: lease.form(), pastPaid: lease.pastPaid === true, W, steps });
-    setSaving(false);
+    setSaving(true); setError(''); writing.current = true;
+    const res = await writeTenant(supabase, { propertyId: property.id, userId, form: lease.form(), pastPaid: lease.pastPaid === true, W, steps })
+      .finally(() => { writing.current = false; setSaving(false); });
     if (!res.id) {
       setError(res.needsDpa ? (W ? W.tenant.needsDpa : TENANT_NEEDS_DPA)
         : W ? W.tenant.failed : failed('Ο ενοικιαστής δεν αποθηκεύτηκε', res.error));

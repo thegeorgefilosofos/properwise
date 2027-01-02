@@ -348,13 +348,9 @@ ${/* ── Ο ΛΟΓΙΣΤΗΣ: κείμενο και, δίπλα του, η ο
    πραγματικό στιγμιότυπο σε πλαίσιο τηλεφώνου (app/HomePhones.tsx). */''}
 .hm-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
 .hm-feat-shot { display: grid; justify-items: center; }
-/* Στο κινητό το τηλέφωνο του λογιστή δείχνει το πάνω μέρος της οθόνης πάνω από
-   μια λεπτή γραμμή: ολόκληρο πρόσθετε μία οθόνη ύψος κάτω από τρία τηλέφωνα. */
-@media (max-width: 760px) {
-  .hm-feat-shot { align-items: start; max-height: 320px; overflow: hidden; border-bottom: 1px solid var(--hm-hair); }
-  /* Η σκιά κοβόταν στις άκρες του κουτιού και έγραφε ένα γκρίζο ορθογώνιο. */
-  .hm-feat-shot .hp-img, :root[data-pub="dark"] .hm-feat-shot .hp-img { filter: none; }
-}
+/* Στο κινητό μένει το κείμενο: το τηλέφωνο κομμένο στη μέση διαβαζόταν σαν σφάλμα
+   και ολόκληρο πρόσθετε μία οθόνη κάτω από τρία τηλέφωνα. */
+@media (max-width: 760px) { .hm-feat-shot { display: none; } }
 
 ${/* ── ΟΙ ΟΘΟΝΕΣ ΤΗΣ ΕΦΑΡΜΟΓΗΣ: ΠΡΑΓΜΑΤΙΚΑ ΣΤΙΓΜΙΟΤΥΠΑ ΣΕ ΠΛΑΙΣΙΟ ΤΗΛΕΦΩΝΟΥ (26/12/2026) ──
    Ως τότε η αρχική ζωγράφιζε την εφαρμογή σε HTML (ένα «παράθυρο» και ένα τηλέφωνο
@@ -437,6 +433,8 @@ ${/* ── ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ ─────�
   .hm-sticky { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 12px var(--hm-gut) calc(12px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--bg-base) 92%, transparent); border-top: 1px solid var(--border-subtle); transform: translateY(110%); }
   .hm-sticky .hm-cta { width: 100%; min-height: 52px; }
   .hm-ctas.hd-cta { display: none; }
+  ${/* Το ίδιο κουμπί δεν μένει δύο φορές στην οθόνη (02/01/2027): πάνω η κεφαλίδα, κάτω το κολλημένο. */''}
+  .hm-root .hn-btn[href*="/signup"] { display: none; }
   .hm-root footer { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   @supports (animation-timeline: view()) {
     .hm-root { timeline-scope: --hm-stage; }

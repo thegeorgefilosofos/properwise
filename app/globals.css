@@ -4731,7 +4731,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
    σπάει η γραμμή (η πλήρης στοίχιση που είχε μαζί του έφυγε, βλ. από κάτω). Ειδικότερος
    επιλογέας από τον γενικό, άρα κερδίζει· `overflow-wrap: normal` γιατί εδώ
    σπάμε σε κενά και σε ενωτικά, ποτέ στη μέση της λέξης. */
-.po-table td.lg-cell-prose { text-align: justify; hyphens: manual; overflow-wrap: normal; }
+.po-table td.lg-cell-prose { text-align: left; hyphens: manual; overflow-wrap: normal; }
 /* ΣΤΑ 400 Η ΠΛΗΡΗΣ ΣΤΟΙΧΙΣΗ ΑΝΟΙΓΕ ΠΟΤΑΜΙΑ ΚΕΝΟΥ. Μετρημένο στα 1440: «μέτρηση
    επισκεψιμότητας χωρίς cookies (Vercel Web…» με κενά τριπλάσια του φυσικού,
    γιατί μια στήλη σαράντα πέντε χαρακτήρων δεν έχει αρκετά κενά να μοιράσει
@@ -6346,6 +6346,9 @@ body:has(.po-tool-page) .po-cookie {
 /* ΕΝΑ ΜΠΛΕ, ΕΝΑ ΝΟΗΜΑ: η κύρια ενέργεια. Η ιεραρχία βγαίνει από γεμάτο
    εναντίον περιγράμματος (.lp-ghost), όχι από δεύτερη απόχρωση. */
 .lp-primary { background: var(--accent); color: var(--accent-text); }
+/* ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΕΙΝΑΙ ΕΝΑ ΚΑΙ ΣΤΟ ΣΚΟΥΡΟ (02/01/2027): η αρχική είχε γεμάτο μπλε και η
+   εγγραφή, η σύνδεση και τα πακέτα ανοιχτό γαλάζιο με σκούρα γράμματα. */
+:root[data-pub="dark"] :is(.lp-primary, .pub-root .po-btn[data-variant="primary"]) { background: var(--cta-strong); color: var(--cta-strong-text); }
 .lp-ghost { transition: border-color .15s, background .15s, color .15s, transform .1s; }
 
 /* ΤΟ ΠΑΤΗΜΑ ΦΑΙΝΕΤΑΙ, ΣΕ ΚΑΘΕ ΣΥΣΚΕΥΗ. Η ανάδραση ζούσε μόνο μέσα σε
@@ -7136,7 +7139,7 @@ details.lp-faq-more[open] > div > details.lp-faq:first-child { border-top: none;
 .lg-p strong, .lg-ul strong { color: var(--text-primary); font-weight: 600; }
 .lg-p:last-child, .lg-ul:last-child { margin-bottom: 0; }
 .lg-ul { margin: 2px 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
-.lg-ul li { font-size: 15px; color: var(--text-secondary); line-height: 1.65; text-align: justify; hyphens: manual; }
+.lg-ul li { font-size: 15px; color: var(--text-secondary); line-height: 1.65; text-align: left; hyphens: manual; }
 .lg-note {
   font-size: 14px; color: var(--text-secondary); line-height: 1.65; text-align: justify; hyphens: manual;
   margin: 12px 0 0; padding: 13px 16px;
@@ -10877,6 +10880,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .hub-card-out { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--hm-hair); }
 .hub-card-out-v { font-size: 14px; line-height: 1.5; font-weight: 500; color: var(--text-primary); text-wrap: balance; }
 .hub-card-out + .hub-card-go { padding-top: 10px; }
+/* Σκέτο βέλος δεν πιάνει δική του γραμμή στην κάρτα (02/01/2027)· στη λίστα του κινητού μένει. */
+@media (min-width: 641px) { .hub-card-go-bare { display: none; } }
 .hub-card-go svg { transition: transform var(--hm-fast) var(--hm-ease); }
 @media (hover: hover) { .hub-card:hover .hub-card-go svg { transform: translateX(3px); } }
 .og-card.hub-card { padding: 24px 24px 20px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-surface); text-decoration: none; }
@@ -10966,9 +10971,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* ΤΟ ΚΟΥΜΠΙ ΤΗΣ ΚΕΦΑΛΙΔΑΣ ΕΙΝΑΙ ΠΕΡΙΓΡΑΜΜΑ ΣΕ ΚΑΘΕ ΔΗΜΟΣΙΑ ΣΕΛΙΔΑ (26/12/2026). Το μπλε
    γέμισμα ανήκει στο ένα κύριο κουμπί της οθόνης. Ως τότε μόνο η αρχική το έκανε
    περίγραμμα· κάθε άλλη σελίδα είχε δύο μπλε κουμπιά στην ίδια οθόνη. */
-.hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; background: transparent; color: var(--text-primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 24%, transparent); transition: box-shadow var(--hm-fast) var(--hm-ease); }
+.hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; background: transparent; color: var(--text-primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 24%, transparent); transition: box-shadow var(--hm-fast) var(--hm-ease); }
 @media (hover: hover) { .hn-btn:hover { box-shadow: inset 0 0 0 1px var(--text-primary); } }
-.hn-btn:focus-visible, .hn-link:focus-visible, .hn-word:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.hn-btn:focus-visible, .hn-link:focus-visible, .hn-word:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hn .pw-lang-btn, .hn .pub-theme-head { color: var(--text-tertiary); font-weight: 500; }
 .hn-menu { display: none; }
 @media (max-width: 960px) {
@@ -11057,7 +11062,7 @@ html[lang="en"] :is(p, li, h1, h2, h3, h4, summary, figcaption, .lg-note):not(td
 .pf-read .lg-siblings { border-top-color: var(--hm-rule) !important; }
 @media (min-width: 1200px) {
   .pf-read .gd-rail .lg-toc-d { border-top: 1px solid var(--text-primary); }
-  .pf-read .gd-rail-cta { border-radius: 8px; background: var(--text-primary); color: var(--bg-base); box-shadow: none; }
+  .pf-read .gd-rail-cta { border-radius: 999px; background: var(--text-primary); color: var(--bg-base); box-shadow: none; }
 }
 
 /* ── ΣΥΝΔΕΣΗ, ΕΓΓΡΑΦΗ, ΕΠΑΝΑΦΟΡΑ: ΜΙΑ ΗΡΕΜΗ ΚΑΡΤΑ ───────────────────────────
@@ -11191,7 +11196,7 @@ html[lang="en"] :is(p, li, h1, h2, h3, h4, summary, figcaption, .lg-note):not(td
 }
 .pp-section { margin: clamp(56px, 8vw, 96px) 0 0; }
 .pp-h2 { margin: 0; font-size: clamp(22px, 2.4vw, 26px); font-weight: 700; letter-spacing: -0.025em; }
-.pp-calc { margin: clamp(56px, 8vw, 96px) auto 0; max-width: 720px; }
+.pp-calc { margin: clamp(56px, 8vw, 96px) 0 0; max-width: 720px; }
 .pp-rule { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--text-secondary); }
 .pp-stepper { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 24px 0 0; }
 .pp-count { font-size: 13px; color: var(--text-tertiary); }
@@ -11220,10 +11225,10 @@ html[lang="en"] :is(p, li, h1, h2, h3, h4, summary, figcaption, .lg-note):not(td
   .pp-compare .po-table-box, .pp-compare .po-scroll-x { overflow: visible; }
   .pp-compare .po-table thead th { position: sticky; top: 64px; z-index: 2; background: var(--surface-raised); }
 }
-.pp-faq { margin: clamp(56px, 8vw, 96px) auto 0; max-width: 720px; }
+.pp-faq { margin: clamp(56px, 8vw, 96px) 0 0; max-width: 720px; }
 .pp-faq .pp-h2 { margin-bottom: 12px; }
 .pp-facts li::marker { color: var(--text-tertiary); }
-.pp-facts-box { margin: clamp(56px, 8vw, 96px) auto 0; max-width: 720px; }
+.pp-facts-box { margin: clamp(56px, 8vw, 96px) 0 0; max-width: 720px; }
 .pp-desc { text-wrap: pretty; }
 @media (max-width: 479px) { .pp-best { display: block; margin: 2px 0 0; } }
 .plan-card-inherits { margin: 4px 0 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
@@ -11296,7 +11301,7 @@ html[lang="en"] :is(p, li, h1, h2, h3, h4, summary, figcaption, .lg-note):not(td
   .pf-read .gd-rail .lg-toc-d { border-top: 0; }
   /* Στη στήλη ο υπολογισμός είναι η μία δράση της σελίδας: σκούρο κουμπί, όχι
      μπλε, όπως το «Ξεκίνα» της κεφαλίδας (ένα μπλε ανά οθόνη). */
-  .pf-read .gd-rail-cta { margin-left: 0; border-radius: 8px; background: var(--text-primary); color: var(--bg-base); box-shadow: none; }
+  .pf-read .gd-rail-cta { margin-left: 0; border-radius: 999px; background: var(--text-primary); color: var(--bg-base); box-shadow: none; }
 }
 /* «ΜΕ ΜΙΑ ΜΑΤΙΑ»: ετικέτα αριστερά, τιμή δεξιά, λεπτή γραμμή ανάμεσα. Τα ποσά
    δεν σπάνε (`nowrap` στην τιμή όταν είναι σύντομη, `balance` όταν είναι φράση). */
@@ -12126,6 +12131,9 @@ a.corr-src { color: var(--text-primary); text-decoration-line: underline; text-u
       περισσότερες έκλειναν με «η…» ή «πώς…»: η σάρωση βρήκε 81 κομμένες. Τρεις
       γραμμές χωρούν όλες τις περιγραφές του καταλόγου στα 390. */
 .gd-related-d { -webkit-line-clamp: 3; }
+/* ΣΤΟ ΚΙΝΗΤΟ Ο ΤΙΤΛΟΣ ΑΡΚΕΙ (02/01/2027): δέκα οδηγοί με κομμένη περιγραφή έπιαναν δύο
+   οθόνες κάτω από τον υπολογιστή. Όλοι οι σύνδεσμοι μένουν. */
+@media (max-width: 640px) { .gd-related-d { display: none; } }
 /* 5. ΚΑΜΙΑ ΛΕΞΗ ΜΟΝΗ ΣΤΗΝ ΤΕΛΕΥΤΑΙΑ ΓΡΑΜΜΗ ΤΩΝ ΚΕΛΙΩΝ ΚΑΙ ΤΩΝ ΤΙΤΛΩΝ (23/12/2026).
       Η σάρωση 52 σελίδων σε έξι πλάτη μέτρησε ορφανές λέξεις σε κεφαλίδες
       γραμμών πίνακα («Ιδιοκτήτης · Περυσινή ημερομηνία»), κελιά και τίτλους

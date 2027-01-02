@@ -83,7 +83,7 @@ export function HubCards({ items, cta }: { items: readonly HubItem[]; cta?: stri
             )}
             {/* Η ΜΙΑ ΕΝΕΡΓΕΙΑ ΤΗΣ ΚΑΡΤΑΣ (16/12/2026): στον κόμβο των εργαλείων
                 γράφεται («Υπολόγισε»), στους οδηγούς μένει μόνο το βέλος. */}
-            <span aria-hidden="true" className="hub-card-go">{cta && <span>{cta}</span>}{ARROW}</span>
+            <span aria-hidden="true" className={cta ? 'hub-card-go' : 'hub-card-go hub-card-go-bare'}>{cta && <span>{cta}</span>}{ARROW}</span>
           </Link>
         );
       })}

@@ -216,12 +216,12 @@ const PHONE_VH = Math.round(PHONE_VW * 852 / 393) - PHONE_SB;
 const LAPTOP_VW = 1040;
 
 /** One bench screen, captured at its final width (CSS px of the panel) at 2x. */
-async function screen(scene, { device, width, prep, vw = LAPTOP_VW, mode = 'light', tap, query = '', init }) {
+async function screen(scene, { device, width, prep, vw = LAPTOP_VW, mode = 'light', tap, query = '', init, n = N_PROPS }) {
   const vp = device === 'phone' ? { width: PHONE_VW, height: PHONE_VH } : { width: vw, height: Math.round(vw * 10 / 16) };
   const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 * width / vp.width, locale: 'el-GR', colorScheme: mode });
   const p = await ctx.newPage();
   if (init) await p.addInitScript(init[0], init[1]);
-  await p.goto(`file://${BENCH}?c=${scene}&n=${N_PROPS}${query}`, { waitUntil: 'networkidle' });
+  await p.goto(`file://${BENCH}?c=${scene}&n=${n}${query}`, { waitUntil: 'networkidle' });
   await p.evaluate(m => document.documentElement.setAttribute('data-mode', m), mode);
   await p.waitForTimeout(1200);
   if (prep) await prep(p);
@@ -461,11 +461,12 @@ const NOA_CHAT = [
   { role: 'user', text: 'Ποιο ακίνητο μου αφήνει περισσότερα φέτος;' },
   {
     role: 'assistant',
-    text: 'Το Κουκάκι σου αφήνει περισσότερα φέτος: **6.229,50€** καθαρά, έναντι 5.700,00€ για το Παγκράτι.\n\n'
-      + '| Ακίνητο | Ενοίκια | Δαπάνες | Καθαρά |\n|---|---|---|---|\n'
-      + '| Κουκάκι | 7.440,00€ | 1.210,50€ | 6.229,50€ |\n'
-      + '| Παγκράτι | 6.000,00€ | 300,00€ | 5.700,00€ |\n'
-      + '| Σύνολο | 13.440,00€ | 1.510,50€ | 11.929,50€ |\n\n'
+    text: 'Το Κουκάκι σου αφήνει περισσότερα φέτος: **6.229,50€** καθαρά, έναντι 5.700,00€ για την Κυψέλη.\n\n'
+      // Three columns: a fourth was cut at the edge of the phone.
+      + '| Ακίνητο | Ενοίκια | Καθαρά |\n|---|---|---|\n'
+      + '| Κουκάκι | 7.440,00€ | 6.229,50€ |\n'
+      + '| Κυψέλη | 6.000,00€ | 5.700,00€ |\n'
+      + '| Σύνολο | 13.440,00€ | 11.929,50€ |\n\n'
       + 'Επόμενο βήμα: άνοιξε τη Σύγκριση για να δεις και τον φόρο ανά ακίνητο.',
     sources: [
       { id: 'renttax:2026', kind: 'record', label: 'Ενοίκια 2026', title: 'Εισόδημα από ενοίκια 2026', fields: [{ label: 'Ακίνητα', value: '2' }] },
@@ -619,10 +620,11 @@ for (const mode of want('scan-flow') ? ['light', 'dark'] : []) {
 // width and height the page writes on each <img>, and a test keeps the two in step.
 const HOME_PHONE = 248;
 const HOME_SHOTS = {
-  overview: { scene: 'overview' },
-  scan: { scene: 'scanReview', prep: sheet },
+  // The one-property story of the page's own steps (scripts/perf-bench/story.ts).
+  overview: { scene: 'overview', n: 1, query: '&story=1' },
+  scan: { scene: 'scanReview', prep: sheet, n: 1, query: '&story=1' },
   noa: { scene: 'overview', ...NOA },
-  accounting: { scene: 'accounting' },
+  accounting: { scene: 'accounting', n: 1, query: '&story=1' },
 };
 if (want('home')) {
   fs.mkdirSync(HOME_OUT, { recursive: true });

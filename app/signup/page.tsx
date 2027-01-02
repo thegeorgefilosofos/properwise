@@ -22,6 +22,7 @@ import { SAY, failed as failedEl } from '@/lib/core/dbError';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 // Καθαρή λογική, χωρίς React/Supabase: ασφαλής σε 'use client'.
 import { planFromParam, cycleFromParam, planAtLeast, TRIAL_PLAN } from '@/lib/billing/entitlements';
+import { oauthStopped, stoppedLoginUrl, OAUTH_STOPPED_SAY } from '@/lib/auth/oauthStopped';
 import { continuation, carried } from '@/lib/auth/continuation';
 import { continueOutcome } from '@/lib/auth/confirmLanding';
 import { secondStepPending } from '@/lib/auth/mfa';
@@ -325,6 +326,10 @@ export default function SignupPage() {
   }, [])
   useEffect(() => {
     // Ασύγχρονο ξετύλιγμα: το effect δεν επιστρέφει ποτέ υπόσχεση.
+    // Ακύρωση στην Google: πίσω εκεί απ' όπου ξεκίνησε, με μία γραμμή που το λέει.
+    const stopped = oauthStopped(window.location.search, window.location.hash)
+    if (stopped === 'login') { window.location.replace(stoppedLoginUrl(localHref(localeOfPath(window.location.pathname), '/login'), carried(window.location.search))); return }
+    if (stopped) queueMicrotask(() => setError(OAUTH_STOPPED_SAY[localeOfPath(window.location.pathname) === 'en' ? 'en' : 'el']))
     // Χωρίς cookie συνεδρίας και χωρίς επιστροφή στη διεύθυνση, η απάντηση
     // είναι ήδη γνωστή: κανένας χρήστης. Ο πελάτης δεν φορτώνει (lib/supabase/lazy.ts).
     if (!mayHaveSession()) return
