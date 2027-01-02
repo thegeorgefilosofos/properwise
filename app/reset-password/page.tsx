@@ -15,7 +15,7 @@ import { localHref } from '@/lib/i18n/paths'
 import { useAuthEn } from '@/lib/i18n/authEn'
 import { useCaptcha } from '../useCaptcha'
 import { captchaOptions } from '@/lib/auth/captcha'
-import { emailProblem, EMAIL_MSG } from '@/lib/auth/emailCheck'
+import { emailProblem, EMAIL_MSG, normalizeEmail } from '@/lib/auth/emailCheck'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Επαναφορά κωδικού, δύο καταστάσεις:
@@ -108,7 +108,7 @@ export default function ResetPasswordPage() {
     const redirectTo = `${window.location.origin}${localHref(locale, '/reset-password')}`
     const captchaToken = await captcha.token()
     if (captchaToken === null) { setLoading(false); setError(captcha.failMessage()); return }
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo, ...captchaOptions(captchaToken) })
+    const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), { redirectTo, ...captchaOptions(captchaToken) })
     captcha.reset()
     setLoading(false)
     if (error) setError(failed('Το μήνυμα επαναφοράς δεν στάλθηκε', R?.notSent, error)); else setMode('sent')
