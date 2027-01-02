@@ -168,10 +168,10 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
     const res = await fileOne(r);
     setBusy(null);
     if (!res) return;
-    if (!res.expenseId) { notifyError('Η δαπάνη δεν καταχωρήθηκε'); return; }
+    if (!res.expenseId) { notifyError('Η δαπάνη δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return; }
     // Η ΔΑΠΑΝΗ ΥΠΑΡΧΕΙ ΚΑΙ ΤΟ ΛΕΜΕ, ακόμη κι όταν το σημάδι δεν γράφτηκε. Η
     // εναλλακτική —«κάτι πήγε στραβά»— θα έκανε τον ιδιοκτήτη να την ξαναγράψει.
-    if (res.orphaned) notifyError('Η δαπάνη καταχωρήθηκε. Το εισερχόμενο θα ξαναφανεί.');
+    if (res.orphaned) notifyError('Η δαπάνη καταχωρήθηκε. Αν ξαναφανεί το μήνυμα, μην το καταχωρήσεις πάλι.');
     setRows(list => list.filter(x => x.id !== r.id));
     onFiled?.();
   };
@@ -230,7 +230,7 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
     setBusy(id);
     const { error } = await inbound.dismiss(supabase, id);
     setBusy(null);
-    if (error) { notifyError('Το εισερχόμενο δεν απορρίφθηκε'); return; }
+    if (error) { notifyError('Το εισερχόμενο δεν απορρίφθηκε. Δοκίμασε ξανά.'); return; }
     setRows(list => list.filter(x => x.id !== id));
     notify('Αφαιρέθηκε από τα εισερχόμενα', {
       duration: UNDO_MS,
@@ -238,7 +238,7 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
         label: 'Αναίρεση',
         onClick: () => {
           inbound.restore(supabase, id).then(({ error: e }) => {
-            if (e) notifyError('Το εισερχόμενο δεν επανήλθε');
+            if (e) notifyError('Το εισερχόμενο δεν επανήλθε. Δοκίμασε ξανά.');
             else setReloadNonce(n => n + 1);
           });
         },

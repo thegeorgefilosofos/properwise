@@ -38,7 +38,7 @@ const Chev = () => (
   <svg aria-hidden="true" className="oh-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
 );
 
-export default function OwnerHome({ title, text, share, onOpen, meter, sendLabel, onSend, next, extra, actions, nextTitle, meterLabel, rentAction }: {
+export default function OwnerHome({ title, text, rents, share, onOpen, meter, sendLabel, onSend, next, extra, actions, nextTitle, meterLabel, rentAction }: {
   /**
    * Η δόση του μήνα με το «Πληρώθηκε» της (RentTap), μέσα στο κελί των ενοικίων:
    * εκεί κοιτάζει όποιος θέλει να γράψει ότι μπήκε το ενοίκιο. Με αυτήν το κελί
@@ -48,6 +48,11 @@ export default function OwnerHome({ title, text, share, onOpen, meter, sendLabel
   /** «Η χρονιά σου, 2026». */
   title: string;
   text: FourText;
+  /**
+   * Έχει ή είχε φέτος ενοίκια (`rentCells`). Αλλιώς φόρος ενοικίων και ενοίκια δεν φαίνονται:
+   * όποιος μένει στο σπίτι του έβλεπε δύο «0,00€» που δεν τον αφορούν (01/01/2027, ιδιοκτήτης).
+   */
+  rents: boolean;
   /** Πόσο από το αναμενόμενο ενοίκιο μπήκε (0–1), για τη λεπτή μπάρα. `null` χωρίς μίσθωμα. */
   share: number | null;
   /** Πού οδηγεί κάθε κελί· `null` όταν δεν υπάρχει πού. */
@@ -67,8 +72,7 @@ export default function OwnerHome({ title, text, share, onOpen, meter, sendLabel
 }) {
   const cells: { key: FourCellKey; c: FourText[FourCellKey] }[] = [
     { key: 'enfia', c: text.enfia },
-    { key: 'tax', c: text.tax },
-    { key: 'rent', c: text.rent },
+    ...(rents ? [{ key: 'tax' as const, c: text.tax }, { key: 'rent' as const, c: text.rent }] : []),
   ];
   return (
     <>
@@ -77,7 +81,7 @@ export default function OwnerHome({ title, text, share, onOpen, meter, sendLabel
           <h2 id="oh-h" className="oh-h">{title}</h2>
           {actions && <div className="oh-actions">{actions}</div>}
         </div>
-        <ul className="oh-cells">
+        <ul className="oh-cells" data-one={cells.length === 1 ? 'true' : undefined}>
           {cells.map(({ key, c }) => {
             const action = key === 'rent' ? rentAction : null;
             const go = action ? null : onOpen(key);

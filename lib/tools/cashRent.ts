@@ -12,6 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { FIRST_YEAR_BANK_RECEIPT, rentalBracketsForYear } from '../billing/greekTax';
 import { cashReceiptTaxCost } from '../billing/presumptive';
+import { cents } from '../core/money';
 import { rebateAmount } from '../guides/rentRebate';
 
 /** Το πρώτο έτος όπου η κύρωση πιάνει και τους δώδεκα μήνες. */
@@ -22,7 +23,6 @@ export interface CashRentLoss { tenant: number; owner: number; total: number }
 /** Τι χάνουν ενοικιαστής και ιδιοκτήτης αν το ενοίκιο πληρώνεται στο χέρι όλο τον χρόνο. */
 export function cashRentLoss({ monthly, rebate }: { monthly: number; rebate: boolean }): CashRentLoss {
   const gross = Math.max(0, monthly || 0) * 12;
-  const cents = (n: number) => Math.round(n * 100) / 100;
   const owner = cents(cashReceiptTaxCost(gross, CASH_RENT_YEAR, rentalBracketsForYear(CASH_RENT_YEAR)));
   const tenant = rebate ? rebateAmount({ annualRent: gross, children: 0 }) : 0;
   return { tenant, owner, total: cents(tenant + owner) };

@@ -60,9 +60,10 @@ import { enfiaForYear, useEnfiaSettings, type EnfiaState } from '../useEnfia'
 import * as billStore from '@/lib/data/bills'
 import { billsWithoutExpense, type LedgerBill, type LedgerExpense } from '@/lib/expenses/ledger'
 import { loanCalendarYear } from '@/lib/loans/progress'
+import { soleBrackets, soleMinIncome } from '@/lib/accounting/businessScale'
 import { isGroupDeductible } from '@/lib/expenses/groups'
 import {
-  rentalRowsForYear, BUSINESS_INCOME_ROWS_2026, BUILDING_DEPRECIATION_RATE, art15Brackets, bracketRows,
+  rentalRowsForYear, BUSINESS_INCOME_ROWS_2026, BUILDING_DEPRECIATION_RATE, bracketRows,
   EQUIPMENT_DEPRECIATION_RATE, BUILDING_VALUE_FRACTION, selfEmployedMinNetIncome,
   rentalBracketsForYear,
 } from '@/lib/billing/greekTax'
@@ -100,9 +101,9 @@ import { useAppEn } from '@/lib/i18n/appEn'
 // Τα μισθώματα της χρήσης ανά μήνα (Ιανουάριος πρώτος). Τα χρειάζεται η κύρωση
 // της τραπεζικής είσπραξης, που το 2027 πιάνει μόνο τους μήνες από τον Ιούλιο
 // (Α.1187/2026): η τεκμαρτή έκπτωση χάνεται για το μερίδιο αυτών των μηνών.
-const rentByMonth = (rows:{ period_year?:number|null; period_month?:number|null; amount?:number|null }[], year:number):number[] => {
+const rentByMonth = (rows:{ period_year?:number|null; period_month?:number|null; amount?:number|null; base_rent?:number|null }[], year:number):number[] => {
   const w = new Array(12).fill(0)
-  for(const r of rows){ const m=Number(r.period_month); if(r.period_year===year && m>=1 && m<=12) w[m-1]+=Number(r.amount)||0 }
+  for(const r of rows){ const m=Number(r.period_month); if(r.period_year===year && m>=1 && m<=12) w[m-1]+=rentIncomeOf(r) }
   return w
 }
 
@@ -747,10 +748,10 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // `year` που τροφοδοτεί τα κλιμάκια του υπολογισμού τροφοδοτεί και τον πίνακα.
   // Η ΚΛΙΜΑΚΑ ΠΟΥ ΔΕΙΧΝΕΙ ΤΟ «ΠΩΣ ΒΓΑΙΝΕΙ Ο ΦΟΡΟΣ» ΕΙΝΑΙ ΑΥΤΗ ΠΟΥ ΧΡΕΩΝΕΙ. Με τα
   // τέκνα (άρθρο 4 ν. 5355/2026) η ατομική δεν φορολογείται πια πάντα με τη
-  // γενική κλίμακα: οι γραμμές βγαίνουν από το ίδιο `art15Brackets` με τον φόρο.
+  // γενική κλίμακα: οι γραμμές βγαίνουν από το ίδιο `soleBrackets` με τον φόρο.
   const taxRows = useMemo(()=>businessMode
-    ? (elpForm==='sole' ? bracketRows(art15Brackets({ taxYear: year, age: age||undefined, firstThreeYears: firstYears, dependentChildren: children||undefined })) : BUSINESS_INCOME_ROWS_2026)
-    : rentalRowsForYear(year), [businessMode, elpForm, year, age, firstYears, children]);
+    ? (elpForm==='sole' ? bracketRows(soleBrackets({ taxYear: year, age: age||undefined, firstThreeYears: firstYears, dependentChildren: children||undefined, gross: grossIncome })) : BUSINESS_INCOME_ROWS_2026)
+    : rentalRowsForYear(year), [businessMode, elpForm, year, age, firstYears, children, grossIncome]);
 
   const statement:IncomeStatement = useMemo(()=>incomeStatement(
     businessMode
@@ -762,7 +763,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
           // ΤΟ ΤΕΚΜΑΡΤΟ ΕΛΑΧΙΣΤΟ ΕΙΝΑΙ ΠΟΣΟ ΤΟΥ ΕΤΟΥΣ: ακολουθεί τον κατώτατο
           // μισθό. Περνιόταν καρφωμένο στο ποσό του 2025 ό,τι έτος κι αν είχε
           // διαλέξει ο χρήστης — 700€ φανταστικό εισόδημα στη χρήση 2024.
-          presumptiveMinIncome: elpForm==='sole'&&grossIncome>0 ? Math.round(minNetIncome.amount*(firstYears?0.5:1)) : undefined, enfia:0,
+          presumptiveMinIncome: elpForm==='sole'&&grossIncome>0 ? soleMinIncome(minNetIncome.amount, firstYears) : undefined, enfia:0,
           climateLevy: shortLevy, municipalTax: shortMunicipal,
           otherCashExpenses: Math.max(0,expensesTotal-deductibleTotal), loanPrincipal: Math.max(0,loanAnnual-loanInterestYear), uncollectedIncome:uncollectedRent, uncashedIncome:uncollectedRent+rentNotYetDue, brackets: rentalBracketsForYear(year) }
       : { regime, grossIncome, enfia, enfiaBasis: enfiaSource==='none' ? undefined : enfiaSource, overrideIncomeTax: strBusiness ? myTaxShare ?? 0 : myTaxShare, strBusiness, presumptiveRate: presumptiveDeductionRateForYear(year, rentsBank, regime==='individual_shortterm' ? shortSummary.nightsByMonth : rentByMonth(rent, year)),

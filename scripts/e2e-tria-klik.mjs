@@ -15,10 +15,8 @@
 // όταν η δουλειά ΕΓΙΝΕ: η εγγραφή έφτασε στη βάση ή φάνηκε το «Καταχωρήθηκε».
 // Μια διαδρομή που δεν φτάνει στο τέλος της είναι αποτυχία, όχι «0 πατήματα».
 //
-// ΤΟ ΤΑΒΑΝΙ ΕΙΝΑΙ 3 ΚΑΙ ΜΙΑ ΕΞΑΙΡΕΣΗ ΜΕ ΟΝΟΜΑ. Η προσθήκη ακινήτου μετρά 4 (ο
-// οδηγός ζητά «Συνέχεια», «Αποθήκευση») και η διόρθωσή της είναι
-// πρόταση στο docs/ux/tria-klik.md, όχι αλλαγή εδώ. Το ταβάνι της είναι το
-// μετρημένο: δεν ανεβαίνει, κατεβαίνει όταν μπει η πρόταση.
+// ΤΟ ΤΑΒΑΝΙ ΕΙΝΑΙ 3 ΚΑΙ ΓΙΑ ΤΗΝ ΠΡΟΣΘΗΚΗ ΑΚΙΝΗΤΟΥ (01/01/2027). Μετρούσε 4, με οδηγό δύο
+// βημάτων· τώρα ανοίγει η οθόνη του πρώτου ακινήτου. Δεν ανεβαίνει.
 //
 // ΧΡΗΣΗ:   npm run e2e:klik          (χτίζει τον πάγκο και μετρά)
 //          KLIK_TABLE=1 npm run e2e:klik   (τυπώνει και τον πίνακα του εγγράφου)
@@ -143,20 +141,29 @@ async function open(device, task = {}) {
 // λιγότερο: δεν χρειάζεται ποτέ τον επιλογέα ακινήτου.
 const TASKS = [
   {
-    id: 'add', name: 'Πρόσθεσε ακίνητο', cap: 4,
+    id: 'add', name: 'Πρόσθεσε ακίνητο', cap: 3,
     run: async ({ page, tap }) => {
       await tap(page.locator('.topbar-main').getByRole('button', { name: 'Ακίνητο 1' }), 'επιλογέας ακινήτου (μπάρα)');
       await tap(page.getByRole('button', { name: 'Προσθήκη ακινήτου' }), '«Προσθήκη ακινήτου»');
-      // Η «Μακροχρόνια μίσθωση» ανοίγει ήδη επιλεγμένη (lib/onboarding/steps.ts, DEFAULT_STATUS).
-      await tap(page.getByRole('button', { name: 'Συνέχεια' }), '«Συνέχεια»');
-      await page.locator('input[type=number]').first().fill('500');
-      await tap(page.getByRole('button', { name: 'Αποθήκευση' }), '«Αποθήκευση» (το μίσθωμα πληκτρολογείται)');
+      // Η οθόνη του πρώτου ακινήτου, με τη φόρμα ανοιχτή και το «Νοικιάζεται» επιλεγμένο (E9Onboard, MoreProps).
+      await page.getByLabel('Διεύθυνση ακινήτου').fill('Ερμού 12, Αθήνα');
+      await tap(page.getByRole('button', { name: 'Πρόσθεσε το ακίνητο' }), '«Πρόσθεσε το ακίνητο» (η διεύθυνση πληκτρολογείται)');
     },
-    // ΤΕΛΟΣ ΕΙΝΑΙ ΚΑΙ ΤΟ ΝΕΟ ΑΚΙΝΗΤΟ ΑΝΟΙΧΤΟ. Ως τις 01/12/2026 άνοιγε μόνο το
-    // πρώτο του λογαριασμού· από το δεύτερο ο χρήστης έμενε στο «Ακίνητο 1».
     done: async ({ page, writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w))
-      && await page.locator('.topbar-main').getByRole('button', { name: /^Διαμέρισμα/ }).first()
-        .waitFor({ timeout: 5000 }).then(() => true),
+      && await page.getByText('Το ακίνητο καταχωρήθηκε', { exact: true }).waitFor({ timeout: 5000 }).then(() => true),
+  },
+  {
+    // ΚΑΙ ΤΟ ΝΕΟ ΑΚΙΝΗΤΟ ΑΝΟΙΧΤΟ: ως τις 01/12/2026 από το δεύτερο ο χρήστης έμενε στο «Ακίνητο 1».
+    id: 'add-open', name: 'Πρόσθεσε ακίνητο, ως την Επισκόπησή του', cap: 4,
+    run: async ({ page, tap }) => {
+      await tap(page.locator('.topbar-main').getByRole('button', { name: 'Ακίνητο 1' }), 'επιλογέας ακινήτου (μπάρα)');
+      await tap(page.getByRole('button', { name: 'Προσθήκη ακινήτου' }), '«Προσθήκη ακινήτου»');
+      await page.getByLabel('Διεύθυνση ακινήτου').fill('Ερμού 12, Αθήνα');
+      await tap(page.getByRole('button', { name: 'Πρόσθεσε το ακίνητο' }), '«Πρόσθεσε το ακίνητο»');
+      await tap(page.getByRole('button', { name: 'Δες το ακίνητό σου' }), '«Δες το ακίνητό σου»');
+    },
+    done: async ({ page }) => page.locator('.topbar-main').getByRole('button', { name: /^Ερμού 12/ }).first()
+      .waitFor({ timeout: 5000 }).then(() => true),
   },
   {
     id: 'rent', name: 'Το ενοίκιο του μήνα πληρώθηκε', cap: 3,
@@ -225,11 +232,9 @@ const TASKS = [
       // τίποτα· εδώ ζητείται το κουμπί της γραμμής του ΑΦΜ, όποιο όνομα κι αν έχει.
       await tap(page.locator('.mp-actions').getByRole('button', { name: /στον λογιστή/ }), '«Στείλε στον λογιστή» στο πακέτο');
     },
-    // ΤΕΛΟΣ ΕΔΩ ΕΙΝΑΙ «Η ΑΠΟΣΤΟΛΗ ΞΕΚΙΝΗΣΕ ΧΩΡΙΣ ΑΛΛΟ ΠΑΤΗΜΑ». Το εξώφυλλο PDF του
-    // πακέτου δεν τελειώνει μέσα στον πάγκο (η γραμμή μένει στο «Αποστέλλεται»),
-    // οπότε το «στάλθηκε» δεν φτάνει ποτέ εδώ. Ο,τι μετριέται είναι ότι μετά το
-    // δεύτερο πάτημα ο χρήστης δεν έχει τίποτα άλλο να πατήσει ή να διαλέξει.
-    done: async ({ page }) => page.getByText(/Το πακέτο στάλθηκε|Αποστέλλεται/).first().waitFor({ timeout: 15000 }).then(() => true),
+    // ΤΕΛΟΣ ΕΙΝΑΙ Η ΓΡΑΜΜΗ ΤΟΥ ΑΦΜ ΠΟΥ ΓΡΑΦΕΙ «στάλθηκε στον λογιστή» (02/01/2027). Το πακέτο
+    // πια τελειώνει στον πάγκο και το «Αποστέλλεται» έφευγε πριν το προλάβει ο έλεγχος.
+    done: async ({ page }) => page.getByText(/στάλθηκε στον λογιστή/).first().waitFor({ timeout: 15000 }).then(() => true),
   },
   {
     id: 'upload', name: 'Ανέβασε λογαριασμό ή απόδειξη', cap: 3,
@@ -268,7 +273,7 @@ const TASKS = [
 // 6 οθόνες ως την Επισκόπηση («Διάλεξε PDF ή φωτογραφία», αρχείο, «Το νοικιάζω»
 // δύο φορές, ένα ακίνητο τη φορά, «Συνέχεια», μετά «Έτοιμα.»). Τώρα 4 σε 3.
 const firstLookShown = async ({ page, writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w))
-  && await page.getByText(/^Βρήκα \d+\s/).first().waitFor({ timeout: 5000 }).then(() => true);
+  && await page.getByRole('heading', { name: /^(Το ακίνητο καταχωρήθηκε|Τα ακίνητα καταχωρήθηκαν)$/ }).waitFor({ timeout: 5000 }).then(() => true);
 const FIRST_RUN = async ({ page, tap, pick }) => {
   // Από 26/12/2026 η πρώτη οθόνη έχει δύο ισότιμες κάρτες· η κάρτα του εγγράφου ανοίγει την
   // επιλογή αρχείου με το ίδιο πάτημα, όσα πατήματα είχε και το «Διάλεξε αρχείο».
@@ -325,22 +330,22 @@ TASKS.push(
     done: async ({ writes }) => { const w = await writes(); return w.some(x => x === 'insert:tenants') && w.some(x => /:rent_payments$/.test(x)); },
   },
   {
-    // myDATA ΑΠΟ ΤΗΝ ΠΡΩΤΗ ΜΑΤΙΑ. Η πρώτη είσοδος γίνεται χωρίς μέτρηση· μετριέται
-    // από το «Σύνδεσε το myDATA» ως τα πρώτα παραστατικά. Ονομα χρήστη και κλειδί
-    // πληκτρολογούνται. Ο έλεγχος στην ΑΑΔΕ γίνεται με το ίδιο «Σύνδεση».
-    id: 'mydata-first', name: 'myDATA από την πρώτη είσοδο', cap: 3, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
-    run: async (s) => {
-      const { page, tap } = s;
-      await FIRST_RUN({ ...s, tap: async (l) => { await l.first().click({ timeout: 8000 }); await page.waitForTimeout(350); }, pick: async (l) => { const c = page.waitForEvent('filechooser', { timeout: 8000 }); await l.first().click({ timeout: 8000 }); await c; await page.waitForTimeout(350); } });
-      await page.getByText(/^Βρήκα \d+\s/).first().waitFor({ timeout: 8000 });
-      await tap(page.getByRole('button', { name: /Σύνδεσε το myDATA/ }), '«Σύνδεσε το myDATA» (οθόνη 3)');
-      await page.getByLabel('Όνομα χρήστη ΑΑΔΕ').fill('properwise-demo');
-      // Το πεδίο λέγεται «Κλειδί ΑΑΔΕ» από το #751–#756 (MydataConnect.tsx).
-      await page.getByLabel('Κλειδί ΑΑΔΕ', { exact: true }).fill('x'.repeat(32));
-      await tap(page.getByText(/^Συναινώ ρητά/), 'τικ ρητής συναίνεσης (υγεία)');
-      await tap(page.getByRole('button', { name: 'Σύνδεση', exact: true }), '«Σύνδεση» (έλεγχος, άδεια, άντληση)');
+    // Ο ΕΝΦΙΑ ΑΠΟ ΜΙΑ ΔΟΣΗ (01/01/2027): μετριέται από την τρίτη οθόνη ως το ποσό στη βάση.
+    // ΠΡΙΝ: «Γράψε τον ΕΝΦΙΑ» άνοιγε τον οδηγό και ζητούσε το ετήσιο του εκκαθαριστικού.
+    id: 'first-enfia', name: 'Πρώτη είσοδος: ο ΕΝΦΙΑ από μία δόση', cap: 3, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
+    run: async ({ page, tap }) => {
+      await page.getByRole('button', { name: /Γράψε τη διεύθυνση/ }).click();
+      await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
+      await page.getByRole('button', { name: 'Μένω εκεί', exact: true }).click();
+      await page.getByRole('button', { name: 'Πρόσθεσε το ακίνητο', exact: true }).click();
+      if (await page.getByText(/myDATA|ενοικιαστή/).count()) throw new Error('η ιδιοκατοίκηση βλέπει βήμα που δεν την αφορά');
+      await tap(page.getByRole('button', { name: /Γράψε τον ΕΝΦΙΑ/ }), '«Γράψε τον ΕΝΦΙΑ» (ανοίγει επιτόπου)');
+      await tap(page.getByRole('button', { name: 'Μία δόση', exact: true }), '«Μία δόση»');
+      await page.getByLabel('Ποσό μίας δόσης').fill('25,40');
+      await tap(page.getByRole('button', { name: 'Αποθήκευση', exact: true }), '«Αποθήκευση»');
     },
-    done: async ({ page }) => page.getByRole('list', { name: 'Τα πρώτα παραστατικά' }).waitFor({ timeout: 8000 }).then(() => true),
+    done: async ({ page, writes }) => (await writes()).includes('update:user_properties')
+      && await page.getByText('304,80€').first().waitFor({ timeout: 5000 }).then(() => true),
   },
   {
     // myDATA ΓΙΑ ΟΠΟΙΟΝ ΕΧΕΙ ΗΔΗ ΑΚΙΝΗΤΑ: Δαπάνες, Εισερχόμενα και η φόρμα ανοιχτή. ΠΡΙΝ 6
@@ -417,7 +422,7 @@ TASKS.push(
       // Η αρχική ανοίγει τη Λογιστική· το πακέτο του ΑΦΜ στέλνεται από τη γραμμή του.
       await tap(page.locator('.mp-actions').getByRole('button', { name: /στον λογιστή/ }), '«Στείλε στον λογιστή» στο πακέτο');
     },
-    done: async ({ page }) => page.getByText(/Το πακέτο στάλθηκε|Αποστέλλεται/).first().waitFor({ timeout: 15000 }).then(() => true),
+    done: async ({ page }) => page.getByText(/στάλθηκε στον λογιστή/).first().waitFor({ timeout: 15000 }).then(() => true),
   },
   {
     id: 'owner-invite', name: 'Ιδιοκτήτης: πρόσκληση ενοικιαστή (Viber)', cap: 2, ...OWNER,

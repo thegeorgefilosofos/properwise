@@ -240,6 +240,13 @@ export const GROUPS = [
   },
 ]
 
+/** Η ομάδα σε μία λέξη, για το κουμπί του φίλτρου: τέσσερα χωρούν σε μία γραμμή στο τηλέφωνο
+    (ιδιοκτήτης, 01/01/2027). Το πλήρες όνομα είναι η επικεφαλίδα της ομάδας και το `title`. */
+export const GROUP_CHIP: Record<string, string> = {
+  authorities: 'Δημόσιο', electricity: 'Ενέργεια', telecom: 'Τηλεφωνία', banks: 'Τράπεζες', insurance: 'Ασφάλειες',
+  real_estate: 'Μεσίτες', technical: 'Τεχνικοί', outdoor: 'Εξωτερικά', tenants: 'Ενοικιαστές',
+}
+
 const ALL_ROLES = GROUPS.flatMap(g => g.roles.map(r => ({ ...r, groupId: g.id, groupColor: g.color, groupLabel: g.label, GroupIcon: g.Icon })))
 export const ROLE_META: Record<string, typeof ALL_ROLES[0]> = Object.fromEntries(ALL_ROLES.map(r => [r.value, r]))
 /**

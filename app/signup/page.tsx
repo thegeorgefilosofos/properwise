@@ -20,6 +20,7 @@ import { SAY, failed as failedEl } from '@/lib/core/dbError';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 // Καθαρή λογική, χωρίς React/Supabase: ασφαλής σε 'use client'.
 import { planFromParam, cycleFromParam, planAtLeast, TRIAL_PLAN } from '@/lib/billing/entitlements';
+import { oauthStopped, stoppedLoginUrl, OAUTH_STOPPED_SAY } from '@/lib/auth/oauthStopped';
 import { continuation, carried } from '@/lib/auth/continuation';
 import { secondStepPending } from '@/lib/auth/mfa';
 import { fe } from '@/lib/core/format';
@@ -287,6 +288,10 @@ export default function SignupPage() {
   }, [])
   useEffect(() => {
     // Ασύγχρονο ξετύλιγμα: το effect δεν επιστρέφει ποτέ υπόσχεση.
+    // Ακύρωση στην Google: πίσω εκεί απ' όπου ξεκίνησε, με μία γραμμή που το λέει.
+    const stopped = oauthStopped(window.location.search, window.location.hash)
+    if (stopped === 'login') { window.location.replace(stoppedLoginUrl(localHref(localeOfPath(window.location.pathname), '/login'), carried(window.location.search))); return }
+    if (stopped) queueMicrotask(() => setError(OAUTH_STOPPED_SAY[localeOfPath(window.location.pathname) === 'en' ? 'en' : 'el']))
     // Χωρίς cookie συνεδρίας και χωρίς επιστροφή στη διεύθυνση, η απάντηση
     // είναι ήδη γνωστή: κανένας χρήστης. Ο πελάτης δεν φορτώνει (lib/supabase/lazy.ts).
     if (!mayHaveSession()) return
@@ -500,7 +505,7 @@ export default function SignupPage() {
 
   async function verifyEmailCode(token: string): Promise<string | null> {
     const supabase = await authClient()
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' })
+    const { error } = await supabase.auth.verifyOtp({ email: normalizeEmail(email), token, type: 'email' })
     if (error) {
       countSignupStep('error')
       return /expired|invalid/i.test(`${error.code} ${error.message}`) ? (A ? A.emailCode.wrong : CODE_SAY.wrong) : failed(CODE_SAY.failed, S?.continueFailed, error)
@@ -716,7 +721,7 @@ export default function SignupPage() {
                   έξοδο που δεν του ζητά να αποφασίσει τίποτα. */}
               <h1 className="af-c" style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 8px' }}>{S ? S.oneMore : 'Ένα βήμα ακόμη'}</h1>
               <p className="af-c" style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 20px' }}>
-                {S ? S.oauthConsent[0] : 'Πριν από τη συνέχεια με το '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{needsConsent}</strong>{S ? S.oauthConsent[1] : ', χρειάζεται αποδοχή των Όρων χρήσης και ανάγνωση της Πολιτικής απορρήτου.'}
+                {S ? S.oauthConsent[0] : 'Για να συνεχίσεις με το '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{needsConsent}</strong>{S ? S.oauthConsent[1] : ', αποδέξου τους Όρους χρήσης και διάβασε την Πολιτική απορρήτου.'}
               </p>
               {/* ΤΟ ΙΔΙΟ ΠΛΑΙΣΙΟ, ΜΕ ΤΟ ΙΔΙΟ ΙΔΙΩΜΑ. Εδώ το τετράγωνο ήταν γυμνό
                   16 × 16, ενώ το αδελφό του παρακάτω έχει ετικέτα 44 × 44 γύρω
@@ -737,7 +742,7 @@ export default function SignupPage() {
               </div>
               {consentTouched && !consent && (
                 <p role="alert" style={{ fontSize: 12, color: 'var(--negative-on-container)', margin: '0 0 12px', lineHeight: 1.5 }}>
-                  {S ? S.consentNeeded : 'Χρειάζεται αποδοχή των Όρων χρήσης για τη συνέχεια.'}
+                  {S ? S.consentNeeded : 'Για να συνεχίσεις, τσέκαρε την αποδοχή των Όρων.'}
                 </p>
               )}
               {newsRow('su-news-oauth')}
@@ -762,7 +767,7 @@ export default function SignupPage() {
           ) : sessionEmail ? (
             <AlreadySignedIn email={sessionEmail} onSignOut={signOut} signingOut={signingOut} mode="signup" next={continuation(query)} />
           ) : done ? (
-            <EmailCode email={email.trim()} onVerify={verifyEmailCode} onResend={() => sendCode(email.trim())}
+            <EmailCode email={email.trim()} onVerify={verifyEmailCode} onResend={() => sendCode(normalizeEmail(email))}
               onBack={() => { keepWaiting(null); setDone(false) }} slot={captcha.slot} en={A?.emailCode} />
           ) : (
             <>

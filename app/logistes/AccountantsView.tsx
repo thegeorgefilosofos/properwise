@@ -68,7 +68,6 @@ export interface AccountantsCopy {
   };
   access: { over: string; h: string; p: string; steps: Row[]; guards: (Row & { i: string })[] };
   folder: { id: string; over: string; h: string; p: string[]; card: string; tree: { name: string; what: string; sub?: boolean }[]; fine: string };
-  saved: { over: string; h: string; rows: Row[] };
   price: { over: string; h: string; lines: ReactNode[]; partner: { h: string; rows: Row[]; fine: string; terms: [string, string] } };
   final: { h: string; p: string; second: [string, string]; mail: [string, string] };
   faq: { over: string; title: string; list: { q: string; a: string }[] };
@@ -175,8 +174,8 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
                       <QrMark text={c.link.win.qrText} size={88} label={c.link.win.qrAlt} />
                       <div className="ac-cl-qr-side"><span>{c.link.win.qrNote}</span><span className="ac-cl-btn">{c.link.win.qrDownload}</span></div>
                     </div>
-                    <p className="ac-card-h ac-inv-sent">{c.link.win.message}</p>
-                    <p className="ac-cl-msg" lang="el">{c.link.win.messageText}</p>
+                    <p className="ac-card-h ac-inv-sent ac-cl-wide">{c.link.win.message}</p>
+                    <p className="ac-cl-msg ac-cl-wide" lang="el">{c.link.win.messageText}</p>
                     <p className="ac-src">{c.link.win.firmLine}</p>
                     <p className="ac-src">{c.link.win.source}</p>
                   </div>
@@ -205,7 +204,7 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
               <p className="ac-over">{c.gets.over}</p>
               <h2 className="ac-h2">{c.gets.h}</h2>
             </div>
-            <ul className="ac-grid">
+            <ul className="ac-grid ac-four">
               {c.gets.items.map(x => <li key={x.t}><Icon d={x.i} /><h3>{x.t}</h3><p>{x.d}</p></li>)}
             </ul>
           </div>
@@ -251,7 +250,7 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
           </div>
         </section>
 
-        {/* ── Η ΠΡΟΣΒΑΣΗ: ΤΡΙΑ ΒΗΜΑΤΑ ΚΑΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ ──────────────── */}
+        {/* ── Η ΠΡΟΣΒΑΣΗ: ΤΡΙΑ ΒΗΜΑΤΑ ΚΑΙ ΔΥΟ ΕΓΓΥΗΣΕΙΣ ──────────────── */}
         <section className="ac-sec">
           <div className="ac-wrap">
             <div className="ac-head">
@@ -264,7 +263,7 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
                 <li key={x.t}><span className="ac-step-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><h3>{x.t}</h3><p>{x.d}</p></li>
               ))}
             </ol>
-            <ul className="ac-grid ac-four">
+            <ul className="ac-grid ac-pair">
               {c.access.guards.map(x => <li key={x.t}><Icon d={x.i} /><h3>{x.t}</h3><p>{x.d}</p></li>)}
             </ul>
           </div>
@@ -289,19 +288,6 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
               </ul>
               <p className="ac-fine">{c.folder.fine}</p>
             </div>
-          </div>
-        </section>
-
-        {/* ── ΤΙ ΕΧΕΙ ΓΙΝΕΙ ΠΡΙΝ ΦΤΑΣΕΙ ΣΤΟΝ ΛΟΓΙΣΤΗ ────────────────────── */}
-        <section className="ac-sec">
-          <div className="ac-wrap">
-            <div className="ac-head">
-              <p className="ac-over">{c.saved.over}</p>
-              <h2 className="ac-h2">{c.saved.h}</h2>
-            </div>
-            <dl className="ac-rows">
-              {c.saved.rows.map(x => <div key={x.t}><dt>{x.t}</dt><dd>{x.d}</dd></div>)}
-            </dl>
           </div>
         </section>
 

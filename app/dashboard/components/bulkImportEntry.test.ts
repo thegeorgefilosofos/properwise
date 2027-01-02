@@ -27,7 +27,7 @@ const route = src('lib/myaade/route.ts');
 const sniff = src('lib/myaade/sniff.ts');
 
 // ── 1. Ο οδηγός: η κάρτα δεν εξαρτάται από το πλήθος των ακινήτων ─────────
-const wizardMount = page.slice(page.indexOf('{showAddModal&&user&&<AddPropertyWizard'), page.indexOf('{editProperty&&user&&<AddPropertyWizard'));
+const wizardMount = page.slice(page.indexOf('{showAddModal&&!quickAdd&&user&&<AddPropertyWizard'), page.indexOf('{editProperty&&user&&<AddPropertyWizard'));
 ok('ο οδηγός νέου ακινήτου βρέθηκε στη σελίδα', wizardMount.length > 0);
 ok('το onBulkImport δίνεται χωρίς όρο', /onBulkImport=\{\(\)=>/.test(wizardMount));
 ok('το onBulkImport δεν εξαρτάται από properties.length', !/onBulkImport=\{properties\.length/.test(wizardMount));
@@ -46,8 +46,8 @@ ok('η παλέτα έχει «Μαζική καταχώρηση από Ε9 ή �
 ok('η ενέργεια ανοίγει την εισαγωγή, όχι τον οδηγό με όριο', bulkCmd.includes('openMyaade()') && !bulkCmd.includes('tryAddProperty'));
 
 // ── 4. Η σάρωση: Ε9 και ΕΝΦΙΑ συνεχίζουν στη μαζική, με το ίδιο αρχείο ────
-ok('η σάρωση αναγνωρίζει Ε9 και ΕΝΦΙΑ ως πηγή μαζικής', route.includes("scanKind !== 'e9' && scanKind !== 'enfia'") && scan.includes('offersBulk(kindOf(edited)?.value, file, sniffOutcome) && onBulkImport'));
-ok('η οθόνη επιτυχίας δίνει «Καταχώρησε όλα τα ακίνητα»', scan.includes('onClick={() => onBulkImport(file)}>Καταχώρησε όλα τα ακίνητα'));
+ok('η σάρωση αναγνωρίζει Ε9 και ΕΝΦΙΑ ως πηγή μαζικής', route.includes("scanKind !== 'e9' && scanKind !== 'enfia'") && scan.includes('offersBulk(kind?.value, file, sniffOutcome) && onBulkImport'));
+ok('η οθόνη επιτυχίας δίνει «Καταχώρησε όλα»', scan.includes("'Καταχώρησε όλα', go: () => bulk(file)"));
 ok('η σελίδα περνά το αρχείο της σάρωσης στην εισαγωγή', /onBulkImport=\{\(file, fromScan\)=>\{ closeQuickAdd\(\); setScanBackFile\(null\); openMyaade\(file, fromScan \?\? null\); \}\}/.test(page));
 ok('η εισαγωγή δέχεται έτοιμο αρχείο', /initialFile=\{myaadeFile \?\? undefined\}/.test(page) && importer.includes('initialFile?: File;'));
 ok('το έτοιμο αρχείο διαβάζεται αφού φορτωθούν τα ακίνητα', importer.includes('known === null || loadFailed || left === 0) return;'));

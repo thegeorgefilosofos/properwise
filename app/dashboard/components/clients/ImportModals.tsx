@@ -37,7 +37,7 @@ export function EmailStayModal({
     {!emailDraft ? (
       <>
         <Textarea label={G ? G.emailText : 'Κείμενο email'} value={emailText} onChange={setEmailText} rows={8} placeholder={G ? G.pasteTheBookingEmail3 : 'Επικόλλησε εδώ το περιεχόμενο του email κράτησης…'} />
-        {emailErr && <div style={{ background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: T.radius.inner, padding: '10px 14px', fontSize: 'var(--fs-base)', color: 'var(--negative)' }}>{emailErr}</div>}
+        {emailErr && <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0', fontSize: 'var(--fs-base)', color: 'var(--negative)' }}>{emailErr}</div>}
       </>
     ) : (
       <>

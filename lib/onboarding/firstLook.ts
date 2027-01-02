@@ -11,6 +11,9 @@
 //     για τις καταστάσεις που διάλεξε ο χρήστης, στην ακρίβεια που ξέρει
 //     (`deadlineDate`): ολόκληρη ημερομηνία ή μόνο μήνας.
 //   · οι ημέρες από το `daysBetweenIso`.
+// ΧΩΡΙΣ myDATA (01/01/2027, απόφαση ιδιοκτήτη): το έχει όποιος έχει επιχείρηση. Ενας
+// ιδιώτης με ένα σπίτι έβλεπε στο δεύτερο βήμα κάτι που δεν έχει. Μένει στις Δαπάνες
+// και στις Ρυθμίσεις.
 // Τα κείμενα ζουν στην οθόνη (E9Onboard.tsx), ώστε τα αγγλικά να γράφονται από
 // τα ίδια δεδομένα.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -21,12 +24,12 @@ import { daysBetweenIso } from '@/lib/core/time';
 import { deadlineDate, deadlineRowOf, enfiaDeadline, isRented } from './firstTax';
 
 /** Οι ενέργειες της πρώτης ματιάς, με τη σειρά προτίμησης. */
-export type FirstAction = 'tenant' | 'stays' | 'enfia' | 'mydata' | 'scan';
+export type FirstAction = 'tenant' | 'stays' | 'enfia' | 'scan';
 
 export interface FirstLook {
   enfia: {
     year: number;
-    /** Το ποσό του εκκαθαριστικού, όπως το τύπωσε το έγγραφο· `null` από Ε9. */
+    /** Το ποσό της χρονιάς, από την πράξη ή από τον χρήστη· `null` όσο δεν γράφτηκε. */
     amount: number | null;
     /** Η επόμενη δόση ή ο μήνας του εκκαθαριστικού, στην ακρίβεια του ημερολογίου. */
     next: string | null;
@@ -37,10 +40,8 @@ export interface FirstLook {
 
 export function firstLook(input: {
   statuses: readonly PropertyStatus[];
-  /** Ο ΕΝΦΙΑ της πράξης, αν το έγγραφο τον έφερε. */
+  /** Ο ΕΝΦΙΑ της πράξης ή αυτός που έγραψε ο χρήστης στην ίδια οθόνη. */
   enfiaTotal: number | null;
-  /** Η σύνδεση myDATA είναι ανοιχτή (lib/mydata/flag.ts). */
-  mydata: boolean;
   today: string;
 }): FirstLook {
   const { statuses, today } = input;
@@ -63,7 +64,6 @@ export function firstLook(input: {
   // Στη βραχυχρόνια δεν υπάρχει ενοικιαστής: το πρώτο βήμα είναι οι διαμονές.
   if (statuses.includes('rent_short')) actions.push({ key: 'stays' });
   if (amount === null) actions.push({ key: 'enfia' });
-  if (input.mydata) actions.push({ key: 'mydata' });
   actions.push({ key: 'scan' });
   return { enfia, deadline, actions: actions.slice(0, 3) };
 }

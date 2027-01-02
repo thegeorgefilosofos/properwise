@@ -27,7 +27,7 @@ import { toggleIn } from '@/lib/core/toggleSet';
 import {
   FIELD_SAY,
   supabase, type ContactExtra, type Contact, type TabContactsProps, type SortMode,
-  type ViewMode, GROUPS, ROLE_META, roleMeta, ROLE_SELECT_OPTIONS, roleLabelIn, parseContact, serializeNotes,
+  type ViewMode, GROUPS, GROUP_CHIP, ROLE_META, roleMeta, ROLE_SELECT_OPTIONS, roleLabelIn, parseContact, serializeNotes,
   EMPTY_EXTRA, EMPTY_FORM, isOverdue, digitsOf, isOtherRole, roleToSave,
 } from './contacts/model'
 import {
@@ -607,13 +607,13 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       {/* Ένα chip φίλτρου που επιλέγει τα πάντα δεν φιλτράρει τίποτα: με μία
           μόνο ομάδα, η σειρά είναι ετικέτα μεταμφιεσμένη σε χειριστήριο. */}
       {groupsPresent.length >= SHOW_FROM.filter && (
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="chip-fill">
         {needsAttention.length > 0 && attentionChips}
         {groupsPresent.map(g => {
             const count = contacts.filter(c => roleMeta(c.role).groupId === g.id).length; const active = filterGroup === g.id; const GroupIcon = g.Icon
             return (
-              <ChipToggle key={g.id} on={active} onClick={() => setFilterGroup(active ? 'all' : g.id)}>
-                <GroupIcon size={12} />{C ? C.groups[g.id] ?? g.label : g.label}<span className="ds-count" style={{ color: active ? 'var(--text-primary)' : undefined }}>{fn(count)}</span>
+              <ChipToggle key={g.id} on={active} title={C ? C.groups[g.id] ?? g.label : g.label} onClick={() => setFilterGroup(active ? 'all' : g.id)}>
+                <GroupIcon size={12} />{C ? (C.groups[g.id] ?? g.label).split(/,| and /)[0] : GROUP_CHIP[g.id] ?? g.label}<span className="ds-count" style={{ color: active ? 'var(--text-primary)' : undefined }}>{fn(count)}</span>
               </ChipToggle>
             )
           })}
@@ -661,11 +661,11 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
           <div style={{ display: 'flex', gap: 12, padding: '10px 16px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}>
             {bulkMode && <div style={{ width: 18, flexShrink: 0 }} />}
             <div style={{ width: 8, flexShrink: 0 }} />
-            <div style={{ width: 200, minWidth: 120, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{C ? C.name : 'Όνομα'}</div>
-            <div style={{ width: 140, minWidth: 100, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{C ? C.phone : 'Τηλέφωνο'}</div>
-            <div style={{ flex: 1, minWidth: 160, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{C ? C.email : 'Ηλεκτρονικό ταχυδρομείο'}</div>
-            <div style={{ width: 120, flexShrink: 0, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{C ? C.tags : 'Ετικέτες'}</div>
-            <div style={{ width: 120, minWidth: 90, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{C ? C.afm : 'ΑΦΜ'}</div>
+            <div style={{ width: 200, minWidth: 120, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)',  }}>{C ? C.name : 'Όνομα'}</div>
+            <div style={{ width: 140, minWidth: 100, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)',  }}>{C ? C.phone : 'Τηλέφωνο'}</div>
+            <div style={{ flex: 1, minWidth: 160, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)',  }}>{C ? C.email : 'Ηλεκτρονικό ταχυδρομείο'}</div>
+            <div style={{ width: 120, flexShrink: 0, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)',  }}>{C ? C.tags : 'Ετικέτες'}</div>
+            <div style={{ width: 120, minWidth: 90, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)',  }}>{C ? C.afm : 'ΑΦΜ'}</div>
             {/* Η στήλη των ενεργειών υπάρχει και στην κεφαλίδα, αλλιώς όλες οι
                 από πάνω της στέκονται 306 εικονοστοιχεία αριστερότερα από τα
                 δεδομένα τους. Κενή, γιατί οι ενέργειες δεν έχουν όνομα. */}
@@ -877,7 +877,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
               </>
             )}
           </div>
-          {error && <div style={{ background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: T.radius.inner, padding: '11px 16px', color: 'var(--negative)', fontSize: 'var(--fs-base)' }}>{error}</div>}
+          {error && <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '11px 0', color: 'var(--negative)', fontSize: 'var(--fs-base)' }}>{error}</div>}
         </Modal>
         )
       })()}

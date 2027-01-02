@@ -155,16 +155,16 @@ export const labelOf = (id:string):string => fieldDecision(id, tenantFieldCtx(tr
  */
 export function KpiCard({ label, value, color='var(--text-primary)' }: { label:string; value:string; color?:string }) {
   return (
-    <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:'16px 8px', minHeight:84, minWidth:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', textAlign:'center', gap:8 }}>
+    <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', minHeight:84, minWidth:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', textAlign:'center', gap:8 }}>
       <div style={{ fontSize:20, fontWeight:700, color, fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', letterSpacing:'-0.02em', lineHeight:1, whiteSpace:'nowrap' }}>{value}</div>
       <div style={{ fontWeight:600, fontSize:'var(--fs-sm)', lineHeight:1.25, color:'var(--text-secondary)', fontFamily:T.font.sans, textWrap:'balance' }}>{label}</div>
     </div>
   );
 }
 
-export function StatusBadge({ label, color, bg }: { label:string; color:string; bg:string }) {
+export function StatusBadge({ label, color }: { label:string; color:string; bg:string }) {
   return (
-    <span style={{ display:'inline-flex', alignItems:'center', padding:'3px 10px', borderRadius:T.radius.badge, fontSize:'10px', letterSpacing:'0.08em', textTransform:'uppercase' as const, color, background:bg, border:`1px solid color-mix(in srgb, ${color} 20%, transparent)`, fontFamily:T.font.sans, fontWeight:600 }}>
+    <span style={{ display:'inline-flex', alignItems:'center', gap:6, fontSize:'var(--fs-sm)', color:color==='var(--accent)'?'var(--text-secondary)':color, fontFamily:T.font.sans, fontWeight:500 }}>
       {label}
     </span>
   );
@@ -181,9 +181,8 @@ export function DataRow({ label, value, mono=false }: { label:string; value:Reac
 
 export function AlertBar({ text, level='warning' }: { text:string; level?:'critical'|'warning'|'info' }) {
   const color = level==='critical' ? 'var(--negative)' : level==='warning' ? 'var(--warning)' : 'var(--accent)';
-  const bg    = level==='critical' ? 'var(--negative-dim)' : level==='warning' ? 'var(--warning-dim)' : 'var(--accent-dim)';
   return (
-    <div style={{ background:bg, border:`1px solid color-mix(in srgb, ${color} 26%, transparent)`, borderLeft:`3px solid ${color}`, borderRadius:T.radius.inner, padding:'10px 16px', marginBottom:8, fontSize:'12px', color, fontFamily:T.font.sans, fontWeight:500, lineHeight:1.5 }}>
+    <div style={{ borderTop:'1px solid var(--hairline)', padding:'12px 0', fontSize:'var(--fs-base)', color: level==='info' ? 'var(--text-primary)' : color, fontFamily:T.font.sans, fontWeight:500, lineHeight:1.5 }}>
       {text}
     </div>
   );
@@ -269,7 +268,7 @@ export function MissingCriticalBar({ missing, en }:{ missing:FieldDecision[];
 
        Η μπάρα κρατά τη δουλειά που κάνει ΜΟΝΟ αυτή: λέει ΠΟΣΑ και ΠΟΙΑ. Το
        γιατί ζει δίπλα στο πεδίο, εκεί που χρησιμεύει. */
-    <div style={{ background:'var(--warning-dim)', border:'1px solid color-mix(in srgb, var(--warning) 26%, transparent)', borderLeft:'3px solid var(--warning)', borderRadius:T.radius.inner, padding:'12px 16px', marginBottom:16, fontSize:12, fontFamily:T.font.sans, lineHeight:1.6 }}>
+    <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '12px 0', marginBottom:16, fontSize:12, fontFamily:T.font.sans, lineHeight:1.6 }}>
       <span style={{ fontWeight:600, color:'var(--warning)' }}>
         {en?en.head(missing.length):missingForDeclaration(missing.length)}
       </span>{' '}
@@ -299,7 +298,7 @@ export function FilePickRow({ label, hint, busy, docs, onPick, en }: {
   onPick: (f: File) => void;
 }) {
   return (
-    <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:'14px 16px', marginBottom:14 }}>
+    <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', marginBottom:14 }}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap' as const }}>
         <div style={{ minWidth:0 }}>
           <div style={{ fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans }}>{label}</div>

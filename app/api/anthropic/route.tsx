@@ -19,6 +19,7 @@ import { runNoa, runnerFor } from '@/lib/assistant/noaLoop';
 import type { ToolCtx } from '@/lib/assistant/tools';
 import { toolPropertiesBlock } from '@/lib/assistant/toolContext';
 import { freshnessBlock } from '@/lib/assistant/freshness';
+import { siteKnowledge } from '@/lib/assistant/siteKnowledge';
 import * as properties from '@/lib/data/properties';
 import { athensToday } from '@/lib/core/time';
 import { meterKind, fileHash, newRequestId, takeUnit, refundUnit, takeRequestSlot } from '@/lib/billing/aiUnits';
@@ -198,7 +199,10 @@ export async function POST(req: NextRequest) {
   // χωρίς `system` από τον πελάτη θα περνούσε για σάρωση (scanShape.ts) και
   // θα έπαιρνε τη γνώση στον μετρητή που στα πληρωμένα δεν έχει όριο.
   const noa = purpose === 'noa';
-  const noaBase = noa ? noaSystemBlocks(body.messages, body.personal) : null;
+  // Οι οδηγοί και η εταιρεία κολλάνε στο πρώτο μπλοκ, μέσα στην ίδια cache
+  // (lib/assistant/siteKnowledge.ts: μόνο στον διακομιστή, δεν βαραίνει τον περιηγητή).
+  const noaBase = (noa ? noaSystemBlocks(body.messages, body.personal) : null)
+    ?.map((b, i) => (i === 0 ? { ...b, text: b.text + siteKnowledge() } : b)) ?? null;
   // ΣΤΑ ΑΓΓΛΙΚΑ, ΕΝΑ ΤΡΙΤΟ ΜΠΛΟΚ ΣΤΟ ΤΕΛΟΣ: τα δύο πρώτα (και η cache τους) μένουν ίδια.
   const noaBlocks = noaBase && wantsEnglish(body.lang) ? [...noaBase, { type: 'text' as const, text: NOA_ENGLISH }] : noaBase;
   if (noa && !noaBlocks) {

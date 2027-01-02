@@ -34,10 +34,11 @@ import { RentAnswers } from './Answers';
 import { PAGE_UPDATED, limitsChecked } from '../pageUpdated';
 import { ToolLedger } from '../ToolParts';
 import { fe, fn, feWhole, fpRate, feSigned, grDateOf } from '@/lib/core/format';
-import { RENTAL_TAX_BRACKETS_2026, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
+import { RENTAL_TAX_BRACKETS_2026, rentalBracketsForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE, bankReceiptMatters } from '@/lib/billing/presumptive';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
-import { ratePct } from '../odigos/taxText';
+import { ratePct, rateScale } from '../odigos/taxText';
+import type { GlanceFact } from '../Glance';
 import { STR_MAX_PROPERTIES, STR_BUSINESS_PROPERTIES } from '../odigos/strText';
 import { LAW_5222_PDF, LAW_5246_PDF } from '../odigos/fek';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
@@ -126,6 +127,13 @@ const FAQ: { q: string; a: string }[] = [
 // λέξεις, ποτέ βαθύς σύνδεσμος γραμμένος εδώ (guard-official-links).
 const INCOME = AADE_DESTINATIONS.income;
 
+const glanceFor = (year: number): readonly GlanceFact[] => [
+  { k: 'Κλίμακα', v: rateScale(rentalBracketsForYear(year)) },
+  { k: 'Τεκμαρτή έκπτωση', v: DEDUCTION },
+  { k: 'Φορολογείται', v: `το ${TAXED_SHARE}` },
+  { k: 'Μόνο μέσω τράπεζας', v: `από ${BANK_FROM}` },
+];
+
 export default function Page() {
   const today = athensToday();
   const year = rentPageYear(today);
@@ -193,7 +201,7 @@ export default function Page() {
         <ToolSources kind="rent" checked={limitsChecked('/ypologismos-forou-enoikion')} updated={PAGE_UPDATED['/ypologismos-forou-enoikion']} />
 
         {/* Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ ΚΑΙ ΤΟ ΜΕΤΡΟ ΤΩΝ ΟΔΗΓΩΝ (22/12/2026), όπως ο ΕΝΦΙΑ (app/ToolRead.tsx). */}
-        <ToolRead quick={rentQuick(year)} link={{ href: GUIDE.href, label: GUIDE.title }}>
+        <ToolRead quick={rentQuick(year)} glance={glanceFor(year)} link={{ href: GUIDE.href, label: GUIDE.title }}>
 
           <RentAnswers year={year} />
 
@@ -244,7 +252,7 @@ export default function Page() {
         <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
           <SectionHead over="Η δήλωση" title="Πώς δηλώνεται στο Ε2" />
           <p className="po-just" style={{ ...PROSE, marginBottom: 12 }}>{hy(
-            `Το ενοίκιο δηλώνεται στο έντυπο Ε2, που συμπληρώνεται μέσα από τη δήλωση φορολογίας εισοδήματος (Ε1) της επόμενης χρονιάς: τα ενοίκια του ${year} δηλώνονται το ${year + 1}.`)}</p>
+            `Το ενοίκιο δηλώνεται στο έντυπο Ε2, μαζί με το Ε1 της επόμενης χρονιάς: τα ενοίκια του ${year} δηλώνονται το ${year + 1}.`)}</p>
           <ol className="lg-ul">
             <li>{hy(<>
               Στο{' '}
@@ -292,7 +300,7 @@ export default function Page() {
         <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
           <SectionHead over="Ο αναλυτικός οδηγός" title="Η φορολογία των ενοικίων, ολόκληρη" />
           <p className="po-just" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>{hy(<>
-            Ο υπολογιστής δίνει τον φόρο· ο οδηγός{' '}
+            Ο οδηγός{' '}
             <Link href="/odigos/forologia-enoikion-2026" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               φορολογία ενοικίων 2026
             </Link>{' '}εξηγεί την κλίμακα, την τεκμαρτή έκπτωση {DEDUCTION}, τον κανόνα της τραπεζικής είσπραξης (από {BANK_FROM}) και τις εξαιρέσεις, με παραδείγματα σε ευρώ.

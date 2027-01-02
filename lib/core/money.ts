@@ -62,3 +62,21 @@ export const cents = (n: number): number => roundHalfUp(n, 2);
  */
 export const centsOr0 = (n: number | null | undefined): number =>
   Number.isFinite(n as number) ? roundHalfUp(n as number, 2) : 0;
+
+/**
+ * Μοιράζει ποσό κατ' αναλογία βαρών, ώστε τα μερίδια να κάνουν ΑΚΡΙΒΩΣ το ποσό.
+ * Με χωριστή στρογγυλοποίηση τρία ίσα μερίδια φόρου των 100,00€ έγραφαν 99,99€. Τα
+ * λεπτά που περισσεύουν πάνε στα μεγαλύτερα υπόλοιπα, με τη σειρά τους στην ισοπαλία.
+ */
+export function allocateCents(total: number, weights: readonly number[]): number[] {
+  const w = weights.map(x => (Number.isFinite(x) && x > 0 ? x : 0));
+  const sum = w.reduce((a, b) => a + b, 0);
+  const all = Math.round(cents(total) * 100);
+  if (!(sum > 0) || !(all > 0)) return w.map(() => 0);
+  const exact = w.map(x => Number((all * x / sum).toPrecision(15)));
+  const out = exact.map(Math.floor);
+  const rest = all - out.reduce((a, b) => a + b, 0);
+  exact.map((x, i) => ({ i, r: x - out[i] })).filter(x => w[x.i] > 0)
+    .sort((a, b) => b.r - a.r || a.i - b.i).slice(0, Math.max(0, rest)).forEach(x => { out[x.i] += 1; });
+  return out.map(x => x / 100);
+}

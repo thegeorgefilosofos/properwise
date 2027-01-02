@@ -31,7 +31,7 @@ import type { HomePhoneName } from './homePhones';
 import { TRUST_LINE } from './trustLine';
 import { ENFIA_LAW, nb, HOME_DEMO_WORDS } from './homeDemoWords';
 import {
-  FAQ, FAQ_PRICE_Q, SECURITY, HOME_KICKER, HOME_STEPS, HOME_STEPS_OVER, HOME_STEPS_TITLE,
+  FAQ, FAQ_PRICE_Q, SECURITY, HOME_KICKER, HOME_STEPS, HOME_STEPS_TITLE,
   HOME_PROOF, HOME_STEP_ART, HOME_FAQ_TITLE, HOME_RECOMMENDED, HOME_CLOSE, HOME_CALCS, HOME_ACCOUNTANT, TRUST_SHORT, freePlanLine,
 } from './landingContent';
 
@@ -68,11 +68,11 @@ export interface HomeCopy {
   /** Οι τρεις οθόνες της εφαρμογής (app/HomePhones.tsx): όνομα αρχείου, περιγραφή της
    *  εικόνας, τίτλος και μία πρόταση. Η σημείωση λέει ότι τα δεδομένα είναι δείγμα. */
   panel: {
-    over: string; title: string; note: string;
+    title: string; note: string;
     shots: readonly { name: HomePhoneName; alt: string; t: string; d: string }[];
   };
   steps: {
-    over: string; title: string; id: string; items: readonly { t: string; d: string }[];
+    title: string; id: string; items: readonly { t: string; d: string }[];
     /** Οι λέξεις μέσα στις μικρογραφίες (app/HomeSteps.tsx): η κεφαλίδα και οι
      *  στήλες του Ε9, η ετικέτα του νέου ακινήτου και οι λέξεις του email. */
     art: {
@@ -86,7 +86,7 @@ export interface HomeCopy {
   /** Η προδιαγραφή ασφάλειας: ετικέτα και γεγονός, χωρίς εικονίδια. */
   security: readonly { k: string; v: string }[];
   /** Η ενότητα του λογιστή· `screen` είναι η περιγραφή της οθόνης «Λογιστική» δίπλα της. */
-  accountant: { over: string; h: string; p: string; more: readonly [string, string]; screen: string };
+  accountant: { h: string; p: string; more: readonly [string, string]; screen: string };
   pricing: {
     title: string; from: (n: number) => string; more: readonly [string, string];
     plan: (id: PlanId) => { name: string; tagline: string };
@@ -98,7 +98,7 @@ export interface HomeCopy {
   close: { h: string; p: string; link: readonly [string, string] };
   /** Οι υπολογισμοί χωρίς εγγραφή, δεύτερη ενότητα: τίτλος, μία γραμμή με το πλήθος
    *  του καταλόγου, η λέξη της κάρτας και ο σύνδεσμος στον κόμβο. */
-  calcs: { over: string; h: string; p: (n: number) => string; go: string; all: readonly [string, string] };
+  calcs: { h: string; p: (n: number) => string; go: string; all: readonly [string, string] };
   /**
    * Η ΠΡΩΤΗ ΜΑΤΙΑ ΣΤΟ HERO (app/HeroFirstLook.tsx, 23/12/2026): ένα πεδίο (το
    * μηνιαίο ενοίκιο) και τρεις απαντήσεις για το σπίτι του επισκέπτη. Ποσά,
@@ -128,7 +128,7 @@ export interface HomeCopy {
    *  μπαίνουν ως ορίσματα από τον κώδικα· εδώ μόνο λέξεις και παραπομπές νόμου. */
   demo: {
     /** Η ενότητα: ετικέτα, τίτλος και μία γραμμή. */
-    over: string; h: string; p: string;
+    h: string; p: string;
     /** Η ετικέτα της κάρτας, δίπλα στο «Παράδειγμα». */
     card: string; example: string; reset: string;
     fields: { tm: readonly [string, string]; zoni: readonly [string, string]; enoikio: readonly [string, string] };
@@ -161,7 +161,6 @@ const EL: HomeCopy = {
   deadlineTitle: o => o.title,
   inDays: d => (d === 0 ? 'σήμερα' : d === 1 ? 'αύριο' : `σε ${d} ημέρες`),
   panel: {
-    over: 'Η εφαρμογή',
     title: 'Το ακίνητο σε μία οθόνη',
     note: 'Οθόνες της εφαρμογής με δείγμα δεδομένων.',
     shots: [
@@ -174,7 +173,7 @@ const EL: HomeCopy = {
     ],
   },
   steps: {
-    over: HOME_STEPS_OVER, title: HOME_STEPS_TITLE, id: HOW_ID.el, items: HOME_STEPS,
+    title: HOME_STEPS_TITLE, id: HOW_ID.el, items: HOME_STEPS,
     art: { e9: HOME_STEP_ART.e9, cols: HOME_STEP_ART.cols, added: HOME_STEP_ART.added, rows: HOME_STEP_ART.rows, mail: REMINDER_WORDS.el },
   },
   proof: { h: HOME_PROOF.h, p: HOME_PROOF.p, link: [METHOD_PATH, METHOD_LABEL], trust: HOME_PROOF.trust },
@@ -219,7 +218,6 @@ const EL: HomeCopy = {
     live: (tax, next, folder) => `Φόρος ενοικίων ${tax}. Επόμενη προθεσμία ${next}. Φάκελος για τον λογιστή: ${folder} έτοιμα.`,
   },
   demo: {
-    over: 'Χωρίς λογαριασμό',
     h: 'Δες το δικό\u00A0σου ακίνητο',
     p: 'Τρία στοιχεία για ΕΝΦΙΑ, φόρο\u00A0ενοικίων και καθαρά, με την πηγή τους.',
     card: 'Το ακίνητό σου',
@@ -257,7 +255,6 @@ const EN: HomeCopy = {
   deadlineTitle: obligationTitleEn,
   inDays: d => (d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`),
   panel: {
-    over: 'The app',
     title: 'Your property on one screen',
     note: 'App screens with sample data, shown in Greek. The app also runs in English.',
     shots: [
@@ -270,7 +267,7 @@ const EN: HomeCopy = {
     ],
   },
   steps: {
-    over: 'In three steps', title: 'How it works', id: HOW_ID.en,
+    title: 'How it works', id: HOW_ID.en,
     items: [
       { t: 'Add your properties', d: 'With an address or your E9. The PDF is read on your device.' },
       { t: 'Calculate ENFIA', d: 'Per property, using the coefficients set by law, with the source alongside.' },
@@ -290,7 +287,6 @@ const EN: HomeCopy = {
   },
   security: SECURITY_EN.items,
   accountant: {
-    over: 'In one link',
     h: 'The accountant’s file',
     p: `Rent, expenses and Form E2 per property, with no account, for ${ACCOUNTANT_LINK_DAYS} days.`,
     more: ['/en/for-accountants', 'What the accountant sees'],
@@ -309,7 +305,6 @@ const EN: HomeCopy = {
   faq: { title: 'Frequently asked questions', more: 'More questions', less: 'Fewer questions', list: faqEn, priceQ: FAQ_PRICE_Q_EN },
   close: { h: 'Renting or buying a home?', p: 'Rent increases, mortgage payments and purchase costs, with no sign-up.', link: ['/en/tools', 'All calculators'] },
   calcs: {
-    over: 'No sign-up',
     h: 'Property calculators',
     p: n => `${n} calculators with the same rules as the app, on your device.`,
     go: 'Calculate',
@@ -340,7 +335,6 @@ const EN: HomeCopy = {
     live: (tax, next, folder) => `Rental income tax ${tax}. Next deadline ${next}. File for your accountant: ${folder} ready.`,
   },
   demo: {
-    over: 'No account needed',
     h: 'Try it on your own property',
     p: 'Three figures for ENFIA, rental tax and net income, with their source.',
     card: 'Your property',

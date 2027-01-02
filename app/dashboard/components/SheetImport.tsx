@@ -50,7 +50,7 @@ type Step = 'pick' | 'reading' | 'review' | 'saving' | 'done';
 const CSS = `
 .shi-paste{width:100%;box-sizing:border-box;min-height:96px;padding:12px 14px;resize:vertical;font:inherit;font-size:16px;line-height:1.5;color:var(--text-primary);background:var(--bg-surface);border:1px solid var(--border-default);border-radius:${T.radius.inner}px}
 .shi-paste:focus{outline:none;border-color:var(--accent)}
-.shi-q{display:grid;gap:${T.sp.md}px;padding:${T.sp.lg}px;border:1px solid var(--warning-border);border-radius:${T.radius.inner}px;background:var(--bg-elevated)}
+.shi-q{display:grid;gap:${T.sp.md}px;padding:${T.sp.lg}px 0;border-top:1px solid var(--warning);border-bottom:1px solid var(--hairline)}
 .shi-other{white-space:nowrap;flex-shrink:0}
 .shi-pick{display:grid;gap:${T.sp.sm}px}
 .shi-pick .po-btn{width:100%;min-width:0;padding-inline:4px}
@@ -360,7 +360,7 @@ function DraftRow({ d, known, occupied, S, mixed, forceOpen, onPatch }: {
   const toNum = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')) || 0);
 
   return (
-    <li id={`shi-row-${d.key}`} className="mya-row" style={{ padding: T.sp.lg, borderRadius: T.radius.inner, background: 'var(--bg-elevated)', border: `1px solid ${asks ? 'var(--warning-border)' : 'var(--border-subtle)'}` }}>
+    <li id={`shi-row-${d.key}`} className="mya-row" style={{ padding: `${T.sp.lg}px 0`, borderTop: `1px solid ${asks ? 'var(--warning)' : 'var(--hairline)'}` }}>
       <span style={{ height: 20, display: 'flex', alignItems: 'center' }}><SelectBox checked={d.include} onChange={() => onPatch({ include: !d.include })} label={S.include(d.name)} /></span>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: T.sp.xs, opacity: d.include ? 1 : 0.72 }}>
         <span className="mya-title" lang="el" style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)', lineHeight: '20px' }}>{d.name}</span>

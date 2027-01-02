@@ -24,6 +24,8 @@ const bench = portfolio(2);
 // ΝΕΟΣ ΛΟΓΑΡΙΑΣΜΟΣ (`?empty=1`): κανένα ακίνητο, άρα ανοίγει η πρώτη είσοδος
 // από το Ε9 (E9Onboard.tsx). Μετρά τη δουλειά «first» του e2e-tria-klik.
 if (new URLSearchParams(location.search).get('empty') === '1') bench.rows.user_properties = [];
+// ΔΙΚΑ ΤΟΥ, ΟΠΩΣ ΣΤΗ ΒΑΣΗ. Χωρίς `user_id` ο πίνακας τα έβλεπε σαν ακίνητα άλλου (ownProperties κενό).
+bench.rows.user_properties = bench.rows.user_properties.map(p => ({ ...(p as object), user_id: 'u1' }));
 
 // ── Ο ΚΥΡΙΟΣ ΠΕΛΑΤΗΣ (`?seg=owner` / `?seg=str`) ─────────────────────────────
 // Ο πάγκος ξεκινά ως γραφείο (Επαγγελματίας, δύο ακίνητα, δάνεια). Ο ιδιοκτήτης
@@ -116,6 +118,10 @@ const respond: Responder = (call) => {
   if (call.op === 'update' && call.table === 'rent_payments') {
     const id = call.filters.find(f => f[0] === 'eq' && f[1] === 'id')?.[2];
     return { data: call.single ? { id } : [{ id }], error: null };
+  }
+  // Ό,τι γράφεται στο ακίνητο ξαναδιαβάζεται: ο ΕΝΦΙΑ της πρώτης εισόδου φαίνεται στην αρχική.
+  if (call.op === 'update' && call.table === 'user_properties') {
+    for (const row of applyEq(bench.rows.user_properties ?? [], call.filters)) Object.assign(row as object, call.payload);
   }
   if (call.op !== 'select') return { data: null, error: null };
   if (call.table === 'mydata_docs') return { data: mydataLive ? MYDATA_DOCS : [], error: null };

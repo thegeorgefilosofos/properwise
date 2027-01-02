@@ -113,7 +113,7 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
   const SchedRow=({s}:{s:MaintenanceSchedule})=>{
     const days=daysUntil(s.next_due); const c=days<0?'var(--negative)':days<=30?'var(--warning)':'var(--positive)'
     return (
-      <div style={{display:'grid',gridTemplateColumns:'1fr auto auto auto auto',gap:10,alignItems:'center',padding:'12px 16px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
+      <div style={{display:'grid',gridTemplateColumns:'1fr auto auto auto auto',gap:10,alignItems:'center',borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
         <div>
           <p style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)',marginBottom:2}}>{s.task}</p>
           <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{s.item_name||(IV ? IV.general : 'Γενική')}{IV ? IV.every : ' · κάθε '}{s.interval_months}{IV ? IV.months : ' μήνες'}{(s.est_cost||0)>0?(IV ? IV.about2(fe(s.est_cost||0)) : ` · περίπου ${fe(s.est_cost||0)}`):''}{s.last_done?(IV ? IV.last(fmtDate(s.last_done)) : ` · τελευταία ${fmtDate(s.last_done)}`):''}</p>
@@ -153,7 +153,7 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
             <div><label htmlFor={estCostId} style={labelStyle}>{IV ? IV.estimatedCost : 'Εκτιμώμενο κόστος'}</label><NumberInput id={estCostId} value={String(form.est_cost)} onChange={v=>setForm(f=>({...f,est_cost:parseFloat(v)||0}))} suffix="€" min={0}/></div>
             <div style={{gridColumn:'1/-1'}}><label htmlFor={mNotesId} style={labelStyle}>{IV ? IV.notes2 : 'Σημειώσεις'}</label><TextInput dictation id={mNotesId} value={form.notes} onChange={v=>setForm(f=>({...f,notes:v}))} placeholder={IV ? IV.technicianRemarks : 'Τεχνικός, παρατηρήσεις…'}/></div>
           </div>
-          <div style={{display:'flex',alignItems:'center',gap:8,marginTop:10,padding:'9px 12px',background:'var(--accent-soft)',border:'1px solid var(--accent-border)',borderRadius:T.radius.inner}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginTop:10,padding: '9px 0',borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
             <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.5}}>{IV ? IV.whenYouSaveIt : 'Με την αποθήκευση μπαίνει αυτόματα στο '}<strong style={{color:'var(--text-primary)'}}>{IV ? IV.calendar : 'ημερολόγιο'}</strong>{IV ? IV.withAnEmailReminder : ' (με υπενθύμιση email πριν λήξει)'}{form.est_cost>0?<>{IV ? IV.andAsA : ' και ως '}<strong style={{color:'var(--text-primary)'}}>{IV ? IV.pendingExpense : 'εκκρεμής δαπάνη'}</strong>{IV ? IV.inTheMaintenanceBudget : ' στον προϋπολογισμό «Συντήρηση»'}</>:''}.</p>
           </div>

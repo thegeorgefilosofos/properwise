@@ -78,7 +78,7 @@ export default function HomeYearReady({ userId, properties, profileType = 'indiv
   const rentNow = useMemo(() => (justPaid ? withPaid(rent, justPaid) : rent), [rent, justPaid])
   const props = useMemo(() => readyDossierProps(properties, rentNow, stays, year), [properties, rentNow, stays, year])
   const docs = useMemo(() => readyDocsOf(dossier, props), [dossier, props])
-  const r = useYearReady({ userId, year, properties: props, rent: rentNow, docs })
+  const r = useYearReady({ userId, year, properties: props, rent: rentNow, docs, business: profileType === 'professional' })
   const E = useAppEn('accounting')
 
   // Ως να διαβαστούν ενοίκια, φάκελος, δαπάνες και myDATA, ο αριθμός θα ήταν

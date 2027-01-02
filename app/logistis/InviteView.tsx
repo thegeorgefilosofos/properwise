@@ -144,7 +144,7 @@ export function InviteStyles() {
 .iv-from { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: baseline; margin: 24px 0 0; padding: 14px 16px; border-radius: 14px;
   background: var(--bg-surface); box-shadow: inset 0 0 0 1px var(--hm-hair); max-width: 34em; }
 :root[data-pub="dark"] .iv-from { background: var(--bg-elevated); }
-.iv-from-k { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
+.iv-from-k { font-size: 13px; font-weight: 600; color: var(--text-tertiary); }
 .iv-from-v { font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.015em; color: var(--text-primary); overflow-wrap: anywhere; min-width: 0; }
 .iv-from-n { grid-column: 2; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
 .iv-hero .ac-lede { margin-top: 20px; }

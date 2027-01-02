@@ -84,6 +84,7 @@ import { isTabVisible, hiddenTabCount } from '@/lib/nav/disclosure';
 import { inSimpleBar, sheetTools, isPinned, canPin, TOOL_NOTES } from '@/lib/nav/workspace';
 import { ToolsSheet } from './components/shell/ToolsSheet';
 import { askAssistant } from './components/AssistantStrip';
+import type { FirstGo } from './components/E9Onboard';
 import type { TenantForm } from './components/TenantQuick';
 import { NoaOrb } from './components/NoaOrb';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
@@ -188,6 +189,15 @@ export default function Dashboard() {
   const openMyaade = (file: File | null = null, fromScan: BulkFromScan | null = null) => { setMyaadeFile(file); setMyaadeFromScan(fromScan); setMyaadeOpen(true); };
   // Η σάρωση χωρίς ακίνητο: μόνο με μετρημένα άδεια λίστα, όχι στη φόρτωση ή σε σφάλμα.
   const scanNoProperty = !selected && !loading && !loadError && properties.length === 0;
+  /** Μετά την καταχώρηση: η Επισκόπηση του νέου ακινήτου και πάνω της το βήμα που διάλεξε. */
+  const openAdded = (p: Property, go?: FirstGo) => {
+    setSelected(p); setNav('overview');
+    if (go === 'tenant') openNewTenant(); else if (go === 'stays') setNav('clients'); else if (go === 'scan') setQuickAddOpen(true);
+    else if (go === 'edit-enfia') { setEditFocus('enfia'); setEditProperty(p); }
+  };
+  const [fullAdd, setFullAdd] = useState(false);
+  if (!showAddModal && fullAdd) setFullAdd(false);
+  const quickAdd = showAddModal && !fullAdd && !enfiaCarry && ownProperties.length > 0;
   const closeMyaade = () => { setMyaadeOpen(false); setMyaadeFile(null); setMyaadeFromScan(null); };
   // Το αρχείο της επιστροφής ζει όσο είναι ανοιχτή η Σάρωση: στο επόμενο άνοιγμα
   // δεν ξαναδιαβάζεται. Ρύθμιση στην απόδοση, όχι σε εφέ (όπως το `initialApplied`).
@@ -862,9 +872,7 @@ export default function Dashboard() {
                 sharedFile={sharedFile}
                 onUpgrade={() => setShowUpgrade(true)}
                 // Το βήμα που πάτησε στην τρίτη οθόνη ανοίγει πάνω στο πρώτο ακίνητο.
-                onDone={async (firstId, go) => { const list = await fetchProperties(user.id); const p = list?.find(x => x.id === firstId) ?? list?.[0]; if (!p) return; setSelected(p);
-                  setNav('overview');
-                  if (go === 'tenant') openNewTenant(); else if (go === 'stays') setNav('clients'); else if (go === 'scan') setQuickAddOpen(true); else if (go === 'edit-enfia') { setEditFocus('enfia'); setEditProperty(p); } }}
+                onDone={async (firstId, go) => { const list = await fetchProperties(user.id); const p = list?.find(x => x.id === firstId) ?? list?.[0]; if (p) openAdded(p, go); }}
                 // Τα αιτήματα λογιστή μέσα στη ροή, για να μη μένουν κρυμμένα πίσω της.
                 extra={<><TeamInvites onAccepted={() => fetchProperties(user.id)} /><AccountantInvites userId={user.id} canShare={hasFeature(ownEnt,'e2_export')} /></>} />
             </div>
@@ -1183,7 +1191,7 @@ export default function Dashboard() {
             ακίνητο» σε «με ακίνητο», όπου υπάρχει μόνο η πρώτη οθόνη. */}
         {user&&(selected||scanNoProperty)&&<DocumentScan key={selected ? 'property' : 'none'} propertyId={selected?.id ?? null} initialFile={scanBackFile ?? undefined} initialSniff={scanSniff} userId={user.id} properties={ownProperties} onBusyChange={setScanBusy} onDirtyChange={setScanDirty}
           onManual={()=>{ closeQuickAdd(); setNav('finances'); setManualExpense(n=>n+1); }}
-          onOpenAccounting={()=>{ closeQuickAdd(); setNav('accounting'); }}
+          onOpenAccounting={()=>{ closeQuickAdd(); setNav('accounting'); }} onClose={closeQuickAdd}
           onBulkImport={(file, fromScan)=>{ closeQuickAdd(); setScanBackFile(null); openMyaade(file, fromScan ?? null); }}
           onSaved={async()=>{ setShellNonce(n => n + 1); await fetchProperties(user.id);}}/>}
       </Modal>
@@ -1197,7 +1205,12 @@ export default function Dashboard() {
           βοηθητικοί χώροι. Η εκτίμηση γράφεται στις ρυθμίσεις ΕΝΦΙΑ του νέου
           ακινήτου ΠΡΙΝ το επιλέξει η λίστα, ώστε η Επισκόπηση να ανοίξει με το
           ίδιο ποσό (useDashboard, commitEnfiaCarry). */}
-      {showAddModal&&user&&<AddPropertyWizard userId={user.id}
+      {/* ΤΟ ΕΠΟΜΕΝΟ ΑΚΙΝΗΤΟ ΣΤΗΝ ΟΘΟΝΗ ΤΟΥ ΠΡΩΤΟΥ (01/01/2027). Ο οδηγός ανοίγει με «Όλα τα
+          στοιχεία», με εκτίμηση του υπολογιστή ΕΝΦΙΑ και όσο δεν υπάρχει κανένα. */}
+      {quickAdd&&user&&<E9Onboard userId={user.id} limit={propertyLimit(ownEnt)} onUpgrade={()=>setShowUpgrade(true)}
+        more={{ names: ownProperties.map(p=>p.name), onE9: f=>{ setShowAddModal(false); openMyaade(f); }, onFull: ()=>setFullAdd(true), onClose: ()=>setShowAddModal(false) }}
+        onDone={async(id,go)=>{ setShowAddModal(false); const p=(await fetchProperties(user.id))?.find(x=>x.id===id); if(p) openAdded(p,go); }}/>}
+      {showAddModal&&!quickAdd&&user&&<AddPropertyWizard userId={user.id}
         initial={enfiaCarry ? enfiaCarryWizard(enfiaCarry.inputs) : undefined}
         // Η ΜΑΖΙΚΗ ΚΑΤΑΧΩΡΗΣΗ ΣΤΟ ΠΡΩΤΟ ΒΗΜΑ, ΠΑΝΤΑ (απόφαση ιδιοκτήτη 10/11/2026).
         // Ως τις 09/11 φαινόταν μόνο χωρίς κανένα ακίνητο· όποιος είχε ένα και

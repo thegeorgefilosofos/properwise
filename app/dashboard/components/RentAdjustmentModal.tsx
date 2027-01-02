@@ -489,7 +489,7 @@ export default function RentAdjustmentModal({ open, onClose, userId, supabase, b
                   τη γραμμή, η δεύτερη έκδοση ανεβάζει ξανά ένα ήδη ανεβασμένο
                   μίσθωμα, με τον ίδιο δείκτη του ίδιου μήνα. */}
               {priorReady && priorUnknown && !priorSameMonth && (
-                <div style={{ border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', borderRadius: T.radius.card, padding: '12px 16px', marginBottom: 16 }}>
+                <div style={{ borderTop: '1px solid var(--hairline)', padding: '12px 0', marginBottom: 16 }}>
                   <p style={{ margin: 0, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>
                     Το μητρώο εγγράφων δεν απάντησε.
                   </p>
@@ -505,7 +505,7 @@ export default function RentAdjustmentModal({ open, onClose, userId, supabase, b
               )}
 
               {priorSameMonth && (
-                <div style={{ border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', borderRadius: T.radius.card, padding: '12px 16px', marginBottom: 16 }}>
+                <div style={{ borderTop: '1px solid var(--hairline)', padding: '12px 0', marginBottom: 16 }}>
                   <p style={{ margin: 0, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>
                     Έχει ήδη εκδοθεί ειδοποίηση για αυτόν τον μήνα ισχύος.
                   </p>
@@ -546,7 +546,7 @@ export default function RentAdjustmentModal({ open, onClose, userId, supabase, b
                   uppercase, γραμματοσειρά) — δηλαδή τρεις ευκαιρίες να αποκλίνουν.
                   Τώρα είναι το `TT.label`, όπως κάθε άλλη ετικέτα της εφαρμογής.
                   Ουδέτερο μελάνι παντού, χρώμα μόνο όταν το μίσθωμα ΜΕΙΩΝΕΤΑΙ. */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', padding: '13px 16px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
                 <div>
                   <div style={TT.label}>Τρέχον μίσθωμα</div>
                   <div style={{ ...TT.h2, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', marginTop: 4 }}>{pEur(res.currentRent)}</div>
@@ -578,14 +578,14 @@ export default function RentAdjustmentModal({ open, onClose, userId, supabase, b
                 <SignaturePad onChange={setSig} height={92} />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '11px 13px', borderRadius: T.radius.inner, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
                 <svg aria-hidden="true" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="po-lead-ico"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55, fontFamily: T.font.sans }}>
                   Ιδιωτικό έγγραφο, για να έχεις γραπτή ειδοποίηση προς τον μισθωτή. Έλεγξε τους όρους με το μισθωτήριο και, αν χρειάζεται, με τον λογιστή ή τον δικηγόρο σου. Η <strong style={{ color: 'var(--text-primary)' }}>αλλαγή μισθώματος</strong> δηλώνεται επίσημα στη «Δήλωση Πληροφοριακών Στοιχείων Μίσθωσης» στο <a href={MYAADE} target="_blank" rel="noreferrer" title={aadeTitle('lease')} style={{ color: 'var(--accent)', textDecoration: 'none' }}>myAADE</a>.
                 </div>
               </div>
 
-              {err && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: T.radius.inner, padding: '10px 14px' }}>{err}</div>}
+              {err && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0' }}>{err}</div>}
             </>
           )}
       </>

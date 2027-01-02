@@ -32,7 +32,9 @@ export function monthsBetween(from: string | null | undefined, to: string): numb
   if (!a || !b) return null;
   let m = (b.y - a.y) * 12 + (b.m - a.m);
   // Η δόση της τρέχουσας περιόδου δεν έχει πληρωθεί όσο δεν έφτασε η ημέρα.
-  if (b.d < a.d) m -= 1;
+  // ΤΕΛΟΣ ΜΗΝΑ: δάνειο από 31/01 έχει δόση 28/02 (βλ. addMonths). Χωρίς αυτό, την ημέρα
+  // της δόσης έλειπε ένας μήνας από το υπόλοιπο, κάθε μήνα με λιγότερες ημέρες.
+  if (b.d < Math.min(a.d, daysInMonth(b.y, b.m))) m -= 1;
   return m;
 }
 
@@ -70,11 +72,20 @@ export interface LoanProgress {
 
 const finite = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) ? n : 0);
 
+/**
+ * Οι δόσεις ενός δανείου: ακέραιοι μήνες, τουλάχιστον ένας όσο υπάρχει διάρκεια. Με
+ * διάρκεια κάτω από μισό μήνα ο διαιρέτης γινόταν μηδέν και η δόση «∞».
+ */
+export function loanMonths(years: number): number {
+  const y = finite(years);
+  return y > 0 ? Math.max(1, Math.round(y * 12)) : 0;
+}
+
 /** Η μηνιαία δόση τοκοχρεολυτικού δανείου. */
 export function monthlyPayment(amount: number, annualRatePct: number, years: number): number {
   const a = finite(amount), y = finite(years), rate = finite(annualRatePct);
   if (a <= 0 || y <= 0) return 0;
-  const n = Math.round(y * 12);
+  const n = loanMonths(y);
   if (rate === 0) return a / n;
   const r = rate / 100 / 12;
   return (a * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
@@ -98,7 +109,7 @@ export function loanProgress(input: {
   const elapsed = monthsBetween(input.startDate, input.today);
   if (elapsed == null) return null;
 
-  const totalMonths = Math.round(years * 12);
+  const totalMonths = loanMonths(years);
   // Πριν την έναρξη: τίποτα δεν έχει πληρωθεί. Μετά το τέλος: όλα.
   const paidMonths = Math.min(totalMonths, Math.max(0, elapsed));
   const monthly = monthlyPayment(amount, input.annualRatePct, years);
@@ -187,7 +198,7 @@ export function loanCalendarYear(input: {
 }, year: number): LoanCalendarYear {
   const none: LoanCalendarYear = { payments: 0, paid: 0, interest: 0, principal: 0 };
   const amount = finite(input.amount);
-  const totalMonths = Math.round(finite(input.years) * 12);
+  const totalMonths = loanMonths(input.years);
   if (amount <= 0 || totalMonths <= 0 || !Number.isFinite(year)) return none;
   // Ο απόλυτος μήνας της έναρξης. Χωρίς ημερομηνία: Δεκέμβριος του προηγούμενου
   // έτους, ώστε οι δόσεις 1 έως 12 να πέφτουν Ιανουάριο ως Δεκέμβριο της χρήσης.

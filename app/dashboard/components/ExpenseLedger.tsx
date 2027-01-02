@@ -616,9 +616,9 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
            γραμμή έχει λήξει. */
         .exp-ico {
           width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-          background: var(--bg-elevated); color: var(--text-secondary);
+          color: var(--text-secondary);
         }
-        .exp-row[data-late] .exp-ico { background: var(--warning-soft); color: var(--warning); }
+        .exp-row[data-late] .exp-ico { color: var(--warning); }
         .exp-due { color: var(--text-tertiary); font-weight: 600; }
         .exp-due[data-late] { color: var(--warning-on-container); }
         .exp-date-inline { display: none; }
@@ -644,7 +644,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         .exp-pay { display: flex; justify-content: flex-end; }
         .exp-pay > .exp-pay-btn, .exp-pay > .exp-paid-done { width: 100%; justify-content: center; box-sizing: border-box; }
         .exp-amount { text-align: right; white-space: nowrap; }
-        .exp-paid-done { animation: ds-pop var(--ds-draw) cubic-bezier(0.34, 1.56, 0.64, 1) both; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 100px; background: var(--positive-soft); font-size: var(--fs-xs); font-weight: 600; color: var(--positive-on-container); white-space: nowrap; }
+        .exp-paid-done { animation: ds-pop var(--ds-draw) cubic-bezier(0.34, 1.56, 0.64, 1) both; display: inline-flex; align-items: center; height: 32px; font-size: var(--fs-sm); font-weight: 500; color: var(--positive-on-container); white-space: nowrap; }
         .exp-pay-btn {
           display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; box-sizing: border-box;
           border-radius: ${T.radius.btn}px; border: 1px solid var(--border-default); background: transparent; color: var(--text-primary);
@@ -685,7 +685,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         @media (max-width: 560px) {
           .ledger-tools:has(> .ledger-new) > div:has(> .po-segmented) { flex: 1 1 0; min-width: 0; align-self: stretch; display: flex; }
           .ledger-tools:has(> .ledger-new) > div > .po-segmented { display: flex; flex: 1 1 auto; }
-          .ledger-tools:has(> .ledger-new) > div > .po-segmented > .po-chip { flex: 1 1 0; justify-content: center; }
+          .ledger-tools:has(> .ledger-new) > div > .po-segmented > .po-chip { flex: 1 1 auto; justify-content: center; }
           .ledger-tools:has(> div > .po-segmented) > .ledger-new { flex: 1 1 0; min-width: 0; margin-left: 0; align-self: stretch; display: flex; }
           .ledger-tools:has(> div > .po-segmented) > .ledger-new > * { flex: 1 1 auto; width: 100%; justify-content: center; }
           .ledger-tools:has(> .ledger-new) > .ledger-search-row { flex-basis: 100%; }

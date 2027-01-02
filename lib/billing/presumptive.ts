@@ -9,6 +9,7 @@
 // statement.ts τον επανεξάγουν, οπότε κάθε οθόνη μένει στην ίδια πηγή.
 // ═══════════════════════════════════════════════════════════════════════════
 import { FIRST_YEAR_BANK_RECEIPT, bankReceiptPenaltyShare, rentalIncomeTax, type TaxBracket } from './greekTax'
+import { cents } from '../core/money'
 
 /** Τεκμαρτή έκπτωση φυσικού προσώπου για επισκευές/συντήρηση: 5% (άρθρο 39 §3 ΚΦΕ). */
 export const PRESUMPTIVE_DEDUCTION_RATE = 0.05
@@ -57,7 +58,19 @@ export function presumptiveDeductionRateForYear(
  * από τον ίδιο συντελεστή που βγάζει τον φόρο.
  */
 export function cashReceiptTaxCost(gross: number, year: number | null | undefined, brackets: TaxBracket[]): number {
-  const cash = rentalIncomeTax(gross * (1 - presumptiveDeductionRateForYear(year, false)), brackets)
-  const bank = rentalIncomeTax(gross * (1 - presumptiveDeductionRateForYear(year, true)), brackets)
-  return cash - bank
+  const taxAt = (viaBank: boolean) => cents(rentalIncomeTax(presumptiveSplit(gross, presumptiveDeductionRateForYear(year, viaBank)).taxable, brackets))
+  return cents(taxAt(false) - taxAt(true))
+}
+
+/**
+ * ΤΑ ΜΕΡΗ ΚΑΝΟΥΝ ΤΟ ΣΥΝΟΛΟ, ΣΤΟ ΛΕΠΤΟ. Ακαθάριστο, έκπτωση και φορολογητέο
+ * στρογγυλεύονταν χωριστά: στα 1.000,10€ η έκπτωση γραφόταν 50,01€ και το
+ * φορολογητέο 950,10€, άθροισμα 1.000,11€. Η Λογιστική (statement.ts) στρογγυλεύει
+ * την έκπτωση και αφαιρεί· οι υπολογιστές κάνουν πλέον το ίδιο, ώστε και ο φόρος να
+ * βγαίνει από το ίδιο φορολογητέο παντού.
+ */
+export function presumptiveSplit(gross: number, rate: number): { gross: number; deduction: number; taxable: number } {
+  const g = cents(gross)
+  const deduction = cents(g * rate)
+  return { gross: g, deduction, taxable: cents(g - deduction) }
 }

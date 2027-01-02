@@ -174,11 +174,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
     else notifyError(E ? E.originalFailed : 'Το πρωτότυπο δεν ανοίγει αυτή τη στιγμή. Δοκίμασε ξανά.');
   };
 
-  const card: React.CSSProperties = {
-    background: 'var(--surface-raised)', border: '1px solid var(--border-raised)',
-    borderRadius: T.radius.card, padding: T.sp.lg,
-    boxShadow: 'var(--highlight-inset), var(--elev-1)', marginBottom: 16,
-  };
+  const card: React.CSSProperties = { borderTop: '1px solid var(--hairline)', padding: `${T.sp.lg}px 0`, marginBottom: 16 };
   const inp: React.CSSProperties = {
     background: 'var(--bg-base)', border: '1px solid var(--border-control)',
     borderRadius: T.radius.inner, height: T.h.lg, padding: '0 12px', width: 150,
@@ -292,7 +288,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
           {E ? E.perAfm : 'Το Ε2 υποβάλλεται ανά ΑΦΜ και η σύγκριση ανοίγει εδώ μόλις οριστεί. Όρισε το ΑΦΜ του ιδιοκτήτη στην '}<EditDetailsLink properties={loaded?.properties ?? []} onEdit={onEditProperty} />.
         </p>
       ) : !result || result.status === 'not_uploaded' ? (
-        <div style={{ padding: '14px 16px', background: 'var(--bg-elevated)', borderRadius: T.radius.inner }}>
+        <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
           <p style={{ ...TT.body, fontWeight: 600, margin: 0 }}>{E ? E.notUploaded(current.afm) : <>Δεν έχει ανέβει ακόμη το προσυμπληρωμένο για το ΑΦΜ {current.afm}.</>}</p>
           <p style={{ ...TT.caption, margin: '4px 0 12px' }}>
             {E ? E.appHas(result ? fe(result.totalOurs) : fe(0), current.idx.length) : `Η εφαρμογή έχει ${result ? fe(result.totalOurs) : fe(0)} σε ${current.idx.length === 1 ? '1 ακίνητο' : `${current.idx.length} ακίνητα`}. Το ανεβάζεις εσύ ή ο λογιστής.`}
@@ -304,9 +300,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
         <>
           {result.headline && (
             <div style={{
-              padding: '12px 14px', marginBottom: 14, background: 'var(--bg-elevated)', borderRadius: T.radius.inner,
-              borderLeft: `2px solid ${result.differences === 0 ? 'var(--border-default)' : 'var(--warning)'}`,
-            }}>
+              borderTop: '1px solid var(--hairline)', padding: '12px 0', marginBottom: 14 }}>
               <span style={{ ...TT.body, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{result.headline}</span>
             </div>
           )}

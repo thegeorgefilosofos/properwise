@@ -85,7 +85,7 @@ const STYLES = `
 .tp-grid { display: flex; flex-direction: column; gap: 16px; }
 .tp-col { display: contents; }
 .tp-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: ${T.radius.card}px; padding: 20px; min-width: 0; box-sizing: border-box; }
-.tp-cap { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); margin: 0 0 12px; }
+.tp-cap { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--text-tertiary); margin: 0 0 12px; }
 .tp-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 24px; }
 .tp-row { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--border-subtle); }
 .tp-row:first-of-type { border-top: none; padding-top: 0; }

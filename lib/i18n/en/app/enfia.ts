@@ -14,6 +14,8 @@ const inst = (n: number) => `${f.fn(n)} ${n === 1 ? 'installment' : 'installment
 const DONT_KNOW = 'I don’t know';
 
 export const ENFIA_EN = {
+  /** Ο ΕΝΦΙΑ της χρονιάς από μία δόση (EnfiaFromInstalment.tsx). */
+  fromOne: { amount: 'One installment', count: 'How many', year: 'Whole year' },
   dontKnow: DONT_KNOW,
   /** Η ζώνη από την τιμή της επιλογής («751_1500», «over_5000»): οι αριθμοί από τον κώδικα. */
   zoneLabel: (v: string) => {
@@ -22,7 +24,7 @@ export const ENFIA_EN = {
     if (o) return `Over ${f.feWhole(Number(o[1]))} per m²`;
     return 'I don’t know yet';
   },
-  floors: { basement: 'Basement', ground: 'Ground floor', first: '1st floor', second: '2nd floor', third: '3rd floor', fourth: '4th floor', fifth: '5th floor', fifth_plus: '6th and above' } as Record<string, string>,
+  floors: { basement: 'Basement', ground: 'Ground floor', first: '1st floor', second: '2nd floor', third: '3rd floor', fourth: '4th floor', fifth: '5th floor', fifth_plus: '6th and above', house: 'Detached house' } as Record<string, string>,
   /** Η παλαιότητα από το κλειδί της ζώνης και τους αριθμούς του ελληνικού ονόματος (από τις σταθερές του νόμου). */
   age: (key: string, n: readonly string[]) => (
     key === 'y0_4' ? `Up to ${n[1] ?? n[0]} years`

@@ -327,7 +327,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026 και 2027"
   },
   "odigos-pos-ypologizetai-o-enfia": {
-    "d": "1wye3vw",
+    "d": "12eeyz9",
     "alt": "Πώς υπολογίζεται ο ΕΝΦΙΑ"
   },
   "odigos-protokollo-paradosis-paralavis-misthiou": {

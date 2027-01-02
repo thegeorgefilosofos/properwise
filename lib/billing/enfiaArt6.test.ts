@@ -55,7 +55,9 @@ const TABLE: Record<EnfiaCommerciality, number[]> = {
 };
 for (const [se, coefs] of Object.entries(TABLE) as [EnfiaCommerciality, number[]][])
   coefs.forEach((c, k) => ok(`όροφος ${FLOORS[k]}, εμπορικότητα ${se}: ${c}`, Math.abs(v({ floor: FLOORS[k], commerciality: se }) - 100_000 * c) < 0.005, v({ floor: FLOORS[k], commerciality: se })));
-ok('οι όροφοι του πίνακα είναι οι όροφοι της φόρμας', JSON.stringify(Object.keys(ENFIA_FLOOR_COEF)) === JSON.stringify(FLOORS));
+// Η μονοκατοικία κάθεται στο ίδιο πεδίο: 1,02 στη θέση του ορόφου (άρθρο 11 Ενότητα Α΄ παρ. 2 περ. ε΄).
+ok('οι επιλογές της φόρμας είναι οι όροφοι του πίνακα και η μονοκατοικία', JSON.stringify(Object.keys(ENFIA_FLOOR_COEF)) === JSON.stringify([...FLOORS, 'house']));
+ok('αξία μονοκατοικίας χωρίς όροφο: ως ισόγειο σε κάθε βαθμίδα', (Object.keys(TABLE) as EnfiaCommerciality[]).every(se => v({ floor: 'house', commerciality: se }) === v({ floor: 'ground', commerciality: se })));
 ok('4ος και 5ος: χωριστά κλειδιά, ίδιος συντελεστής στον κύριο φόρο', enfiaFloorKeyFromValue(4) === 'fourth' && enfiaFloorKeyFromValue('5ος') === 'fifth' && ENFIA_FLOOR_COEF.fourth === ENFIA_FLOOR_COEF.fifth);
 
 const per = (sqm: number) => v({ sqm }) / (sqm * 1000);

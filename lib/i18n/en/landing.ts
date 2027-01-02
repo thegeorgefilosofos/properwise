@@ -44,10 +44,10 @@ export const SECURITY_EN = {
   // Same five rows as SECURITY (app/landingContent.ts), each verified there.
   items: [
     { k: 'Database', v: 'Frankfurt, EU' },
-    { k: 'Connection', v: 'TLS, with HSTS' },
-    { k: 'Accounts', v: 'Isolated per account, with RLS on every table' },
+    { k: 'Connection', v: 'Encrypted' },
+    { k: 'Accounts', v: 'Each account sees only its own data' },
     { k: 'TAXISnet', v: 'We never ask for your credentials' },
-    { k: 'AI models', v: 'No training on user data, by contract' },
+    { k: 'AI models', v: 'Never trained on your data' },
   ] as readonly { k: string; v: string }[],
   fine: 'Which providers process data outside the EU, and under which contracts, is set out on',
   fineLink: 'our About page',

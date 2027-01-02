@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { navLabel } from '../nav/labels';
 import {
-  classifyDocType, classifySubtype, validateDoc, planDocSave, docSummaryLine,
+  classifyDocType, classifySubtype, validateDoc, planDocSave,
   DOC_TYPES, DOC_TYPE_LABELS, DOC_FIELD_LABELS, ARCHIVE_CATEGORIES,
   archiveCategoryFor, resolveBillCategory, normalizeScannedDoc, isDocumentary,
   DOC_KINDS, KIND_OPTIONS, kindOf, applyKind, docForm, docTargets, fieldOptions, fieldValue, withField,
@@ -263,8 +263,6 @@ check('every DocType has a label', DOC_TYPES.every(t => !!DOC_TYPE_LABELS[t.id])
 // κενό πριν από το ευρώ. Εδώ έβγαινε «88,5€» και «600€/μήνα» από απευθείας
 // κλήση `toLocaleString`, δηλαδή τρίτη μορφή ευρώ δίπλα στις άλλες δύο της ίδιας
 // οθόνης. Ο κοινός τύπος `fe` είναι ο μόνος που γράφει ποσό.
-eq('η σύνοψη προτιμά πάροχο και ποσό', docSummaryLine(doc({ doc_type: 'bill', provider: 'ΔΕΗ', amount: 88.5 })), 'ΔΕΗ — 88,50€');
-eq('η σύνοψη μίσθωσης γράφει το μίσθωμα', docSummaryLine(doc({ doc_type: 'lease', tenant_name: 'Α', monthly_rent: 600 })), 'Α — 600,00€/μήνα');
 
 // Κάλυψη: κάθε τύπος εγγράφου κατατάσσεται στον εαυτό του όταν το σήμα είναι ισχυρό (κύκλος)
 const strong: Record<DocType, Partial<ScannedDoc>> = {

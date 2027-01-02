@@ -110,18 +110,16 @@ export function BulkPicker({label,icon,options,onPick,labelOf}:{label:string;ico
 }
 
 export const Badge = ({label,color}:{label:string;color:string}) => (
-  <span style={{display:'inline-flex',alignItems:'center',padding:'2px 8px',borderRadius:T.radius.pill,fontSize: 'var(--fs-xs)',fontWeight:500,fontFamily:T.font.sans,color,background:`color-mix(in srgb, ${color} 10%, transparent)`,border:`1px solid color-mix(in srgb, ${color} 26%, transparent)`,whiteSpace:'nowrap'}}>{label}</span>
+  <span style={{fontSize: 'var(--fs-sm)',fontWeight:500,fontFamily:T.font.sans,color,whiteSpace:'nowrap'}}>{label}</span>
 )
 
 export const EnergyBadge = ({cls}:{cls:string}) => {
   const IV = useAppEn('inventory'); if(!cls) return null; const tone=ENERGY_TONE[cls]
   const fg = tone?`var(--${tone})`:'var(--text-secondary)'
-  const bg = tone?`var(--${tone}-soft)`:'var(--bg-elevated)'
-  const bd = tone?`var(--${tone}-border)`:'var(--border-subtle)'
   return (
   // Το `title` δεν ανοίγει με δάχτυλο ούτε διαβάζεται σίγουρα από αναγνώστη
   // οθόνης: η λέξη «Ενεργειακή κλάση» μπαίνει κρυφή μπροστά από το γράμμα.
-  <span title={(IV ? IV.energyClass(cls) : `Ενεργειακή κλάση ${cls}`)} style={{display:'inline-flex',alignItems:'center',padding:'2px 8px',borderRadius: T.radius.xs,fontSize: 'var(--fs-xs)',fontWeight:700,color:fg,background:bg,border:`1px solid ${bd}`,letterSpacing:'0.5px',fontFamily:T.font.sans}}><span className="sr-only">{IV ? IV.energyClass2 : 'Ενεργειακή κλάση '}</span>{cls}</span>
+  <span title={(IV ? IV.energyClass(cls) : `Ενεργειακή κλάση ${cls}`)} style={{fontSize: 'var(--fs-sm)',fontWeight:600,color:fg,fontFamily:T.font.sans}}><span className="sr-only">{IV ? IV.energyClass2 : 'Ενεργειακή κλάση '}</span>{cls}</span>
 ) }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -186,7 +184,7 @@ export const DepBar = ({pct,left,hasData=true,hasValue=true,compact}:{pct:number
 }
 
 // Ήπια ένδειξη πρότασης αντικατάστασης — calm, όχι «κόκκινος συναγερμός».
-export function ReplacementHint({item,compact}:{item:InventoryItem;compact?:boolean}) {
+export function ReplacementHint({item}:{item:InventoryItem;compact?:boolean}) {
   const IV = useAppEn('inventory');
   const s = replacementSuggestion(item)
   if (s.severity === 'none') return null
@@ -198,7 +196,7 @@ export function ReplacementHint({item,compact}:{item:InventoryItem;compact?:bool
   // δυσανάγνωστη ακριβώς εκεί που έπρεπε να διαβαστεί. Η σμίκρυνση δεν λύνει
   // πρόβλημα χώρου, το μεταφέρει σε όποιον δεν βλέπει καλά.
   if (due) return (
-    <div title={tip} style={{display:'inline-flex',alignItems:'center',gap:6,padding:compact?'2px 8px':'6px 10px',borderRadius:compact?20:8,background:'var(--warning-soft)',border:'1px solid var(--warning-border)',maxWidth:'100%'}}>
+    <div title={tip} style={{display:'inline-flex',alignItems:'center',gap:6,maxWidth:'100%'}}>
       <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
       <span style={{fontSize: 'var(--fs-xs)',color:'var(--warning)',fontFamily:T.font.sans,fontWeight:600,lineHeight:1.3}}>{IV ? IV.replacementSuggested2 : 'Προτείνεται αντικατάσταση'}</span>
     </div>

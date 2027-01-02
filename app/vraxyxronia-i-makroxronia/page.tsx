@@ -40,6 +40,7 @@ import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 const AMA_RULE = REGULATORY_UPDATES_2026.find(u => u.id === 'ama-red-zones');
 import { PAGE_UPDATED, limitsChecked } from '../pageUpdated';
 import { ToolRead } from '../ToolRead';
+import type { GlanceFact } from '../Glance';
 import { guideAt } from '../odigos/guides';
 import { compareShortVsLong, shortVsLongInput } from '@/lib/tools/shortVsLong';
 import { fe, feWhole, fpWhole } from '@/lib/core/format';
@@ -56,7 +57,7 @@ const QUICK = {
    + `Με ${feWhole(EX_IN.monthlyRent)} τον μήνα η μακροχρόνια αφήνει ${fe(EX.long.net)}· με `
    + `${feWhole(EX_IN.nightlyPrice)} τη βραδιά η βραχυχρόνια την περνά `
    + (EX.breakEvenPct === null ? 'σε καμία πληρότητα.' : `από ${fpWhole(Math.ceil(EX.breakEvenPct))} πληρότητα.`)
-   + ' Με τα δικά σου ποσά ο υπολογιστής βρίσκει το δικό σου όριο.',
+   + ' Με άλλα ποσά το όριο αλλάζει.',
 };
 
 // Τίτλος ≤60 και περιγραφή ≤160 χαρακτήρες: ό,τι περισσεύει κόβεται στα
@@ -65,6 +66,13 @@ const TITLE = 'Βραχυχρόνια ή μακροχρόνια μίσθωση: 
 const DESC =
   'Σύγκρινε τι αφήνει η βραχυχρόνια και η μακροχρόνια μίσθωση μετά από φόρους '
   + 'και προμήθειες. Δες με ποια πληρότητα συμφέρει καθεμία.';
+// Τα ίδια τρία νούμερα με την αγγλική σελίδα, από το παράδειγμα της φόρμας.
+const GLANCE: readonly GlanceFact[] = [
+  { k: 'Μακροχρόνια, καθαρό', v: fe(EX.long.net) },
+  { k: `Βραχυχρόνια στο ${fpWhole(EX_IN.occupancyPct)}`, v: fe(EX.short.net) },
+  ...(EX.breakEvenPct === null ? [] : [{ k: 'Πληρότητα ισορροπίας', v: fpWhole(Math.ceil(EX.breakEvenPct)) }]),
+];
+
 const URL = siteUrl('/vraxyxronia-i-makroxronia');
 
 // Ο τίτλος είναι απόλυτος και η εικόνα κοινοποίησης μπαίνει πάντα (publicMetadata).
@@ -171,7 +179,7 @@ export default function Page() {
 
         <ToolSources kind="short" checked={limitsChecked('/vraxyxronia-i-makroxronia')} updated={PAGE_UPDATED['/vraxyxronia-i-makroxronia']} />
 
-        <ToolRead quick={QUICK} link={{ href: GUIDE.href, label: GUIDE.title }}>
+        <ToolRead quick={QUICK} glance={GLANCE} link={{ href: GUIDE.href, label: GUIDE.title }}>
 
           <ShortAnswers />
 

@@ -98,8 +98,8 @@ async function run() {
   // Κάθε κλήση της Auth από φόρμα περνά το διακριτικό και σταματά χωρίς αυτό.
   const sites: [string, RegExp][] = [
     ['app/signup/page.tsx', /signInWithOtp\(\{[\s\S]*?\.\.\.captchaOptions\(captchaToken\)/],
-    ['app/login/page.tsx', /signInWithPassword\(\{ email, password, options: captchaOptions\(captchaToken\) \}\)/],
-    ['app/reset-password/page.tsx', /resetPasswordForEmail\(email\.trim\(\), \{ redirectTo, \.\.\.captchaOptions\(captchaToken\) \}\)/],
+    ['app/login/page.tsx', /signInWithPassword\(\{ email: normalizeEmail\(email\), password, options: captchaOptions\(captchaToken\) \}\)/],
+    ['app/reset-password/page.tsx', /resetPasswordForEmail\(normalizeEmail\(email\), \{ redirectTo, \.\.\.captchaOptions\(captchaToken\) \}\)/],
   ]
   for (const [f, re] of sites) {
     const src = readFileSync(f, 'utf8')

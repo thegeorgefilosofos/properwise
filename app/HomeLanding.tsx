@@ -132,7 +132,6 @@ export default function HomeLanding({ locale, description, pageName, loggedIn = 
       <HomeStyles />
 
       <a href="#main" className="skip-link">{c.skip}</a>
-      <div className="lp-readbar" aria-hidden="true" />
 
       <HomeNav locale={locale} loggedIn={loggedIn} dashboard={c.dashboard} home />
 
@@ -180,7 +179,6 @@ export default function HomeLanding({ locale, description, pageName, loggedIn = 
         <div style={hw}>
           <div className="hk-head">
             <div>
-              <p className="hm-over">{c.calcs.over}</p>
               <h2 id="hk-h" className="hm-h2">{g(c.calcs.h)}</h2>
             </div>
             <p className="hm-p">{gl(c.calcs.p(PUBLIC_TOOLS.length))}</p>
@@ -207,7 +205,6 @@ export default function HomeLanding({ locale, description, pageName, loggedIn = 
       <section className="hm-sec" aria-labelledby="hc-panel-h">
         <div style={hw}>
           <div className="hc-head">
-            <p className="hm-over">{c.panel.over}</p>
             <h2 id="hc-panel-h" className="hm-h2">{g(c.panel.title)}</h2>
           </div>
           <ul className="hp-row">
@@ -228,7 +225,6 @@ export default function HomeLanding({ locale, description, pageName, loggedIn = 
       <section className="hm-sec hd-sec" aria-labelledby="hd-sec-h">
         <div className="hd-grid" style={hw}>
           <div className="hd-text">
-            <p className="hm-over">{dw.over}</p>
             <h2 id="hd-sec-h" className="hm-h2">{g(dw.h)}</h2>
             <p className="hm-p">{gl(dw.p)}</p>
           </div>
@@ -242,7 +238,6 @@ export default function HomeLanding({ locale, description, pageName, loggedIn = 
       <section id={c.steps.id} className="hm-sec lp-reveal" style={{ scrollMarginTop: 72 }}>
         <div style={hw}>
           <div className="hc-head">
-            <p className="hm-over">{c.steps.over}</p>
             <h2 className="hm-h2">{c.steps.title}</h2>
           </div>
           <HomeSteps c={c} year={f.year} gl={gl} />
@@ -281,7 +276,6 @@ export default function HomeLanding({ locale, description, pageName, loggedIn = 
       <section className="hm-sec lp-reveal">
         <div className="hm-feat" style={hw}>
           <div className="hm-feat-text">
-            <p className="hm-over">{c.accountant.over}</p>
             <h2 className="hm-h2">{g(c.accountant.h)}</h2>
             <p className="hm-p">{gl(c.accountant.p)}</p>
             <Link href={c.accountant.more[0]} className="hm-link">{c.accountant.more[1]}{arrow}</Link>
@@ -308,7 +302,7 @@ export default function HomeLanding({ locale, description, pageName, loggedIn = 
               const p = PLANS[id], w = c.pricing.plan(id);
               return (
                 <Link key={id} href={c.pricing.more[0]} className={id === FEATURED_PLAN ? 'hm-plan hm-plan-on' : 'hm-plan'}>
-                  <span className="hm-plan-name">{w.name}{id === FEATURED_PLAN ? <span className="hm-pill hm-pill-on">{c.pricing.recommended}</span> : null}</span>
+                  <span className="hm-plan-name">{w.name}{id === FEATURED_PLAN ? <span className="hm-pill">{c.pricing.recommended}</span> : null}</span>
                   {/* ΤΟ «ΧΩΡΙΣ ΣΥΝΔΡΟΜΗ» ΖΕΙ ΣΤΗΝ ΠΕΡΙΓΡΑΦΗ: κάτω από το «Δωρεάν» έκανε τη
                       γραμμή διπλή και ψηλότερη από τις άλλες (απόφαση ιδιοκτήτη, 10/12/2026). */}
                   <span className="hm-plan-tag">{gl(id === 'free' ? c.pricing.free(free?.line ?? null) : w.tagline)}</span>

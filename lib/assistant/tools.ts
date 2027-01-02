@@ -41,6 +41,7 @@ import { taxpayerScope } from '@/lib/facts/taxpayer';
 import { targetMonthlyOf } from '@/lib/facts/taxIncome';
 import { greekPropertyTaxObligations, taxProfileOf, CONFIDENCE_LABEL, type PropertyTaxProfile, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
 import { REGULATED } from '@/lib/legal/validity';
+import { lawFact } from './lawFacts';
 import { fe, fn, fpRate, grDate } from '@/lib/core/format';
 import { propertyTypeLabel } from '@/lib/property/types';
 import { statusLabel } from '@/lib/property/status';
@@ -112,7 +113,7 @@ export const NOA_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
   },
   {
     name: 'cite_law',
-    description: 'Η επίσημη πηγή (νόμος, απόφαση ή σελίδα της ΑΑΔΕ) ενός κανόνα από το μητρώο ισχύος της εφαρμογής, με το διάστημα ισχύος του.',
+    description: 'Τι ισχύει για έναν κανόνα του μητρώου ισχύος της εφαρμογής (προθεσμίες, ποσά, προϋποθέσεις, όπου υπάρχουν), με την επίσημη πηγή και το διάστημα ισχύος του.',
     strict: true,
     input_schema: { type: 'object', properties: { id: { type: 'string', enum: LAW_IDS } }, required: ['id'], additionalProperties: false },
   },
@@ -406,12 +407,14 @@ async function findRecords(ctx: ToolCtx, input: { kind: RecordKind; query: strin
 
 // ── ΟΙ ΝΟΜΟΙ ────────────────────────────────────────────────────────────────
 
-function citeLaw(input: { id: string }): ToolOutcome {
+function citeLaw(ctx: ToolCtx, input: { id: string }): ToolOutcome {
   const r = REGULATED.find(x => x.id === input.id);
   if (!r) return fail();
   const validity = `${grDate(r.validFrom)} έως ${r.validTo ? grDate(r.validTo) : 'χωρίς λήξη'}`;
+  // Και τι λέει ο κανόνας, από τις σταθερές των οδηγών (lib/assistant/lawFacts.ts).
+  const fact = lawFact(r.id, ctx.today);
   return {
-    text: `${r.label}\nΙσχύς: ${validity}\nΠηγή: ${r.source}`,
+    text: [r.label, ...(fact ? [`Τι ισχύει: ${fact}`] : []), `Ισχύς: ${validity}`, `Πηγή: ${r.source}`].join('\n'),
     // Το `href` ανοίγει την επίσημη πηγή από την αριθμημένη ετικέτα (lib/assistant/citations.ts).
     source: { id: `law:${r.id}`, kind: 'law', label: r.label, title: r.label, fields: [{ label: 'Ισχύς', value: validity }, { label: 'Πηγή', value: r.source }], href: r.source },
   };
@@ -485,7 +488,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolCtx): Promi
       case 'find_records':
         if (!RECORD_KINDS.includes(i.kind as RecordKind)) return fail('Άγνωστο είδος εγγραφής.');
         return await findRecords(ctx, { kind: i.kind as RecordKind, query: typeof i.query === 'string' ? i.query : '' });
-      case 'cite_law': return citeLaw(i as { id: string });
+      case 'cite_law': return citeLaw(ctx, i as { id: string });
       case 'propose_action': return await proposeAction(ctx, i as unknown as NoaActionPayload);
       default: return fail('Άγνωστο εργαλείο.');
     }

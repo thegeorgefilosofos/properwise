@@ -231,7 +231,7 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
       <style>{`@keyframes invSpin{to{transform:rotate(360deg)}}`}</style>
       {(form.photos||[]).length===0 ? (
         <button onClick={()=>{if(!scanning&&!photoBusy)scanRef.current?.click()}} disabled={scanning||photoBusy}
-          style={{display:'flex',alignItems:'center',flexShrink:0,gap:14,width:'100%',textAlign:'left',padding:'16px 18px',borderRadius:T.radius.card,border:'1px solid var(--accent-border)',background:'var(--accent-soft)',cursor:(scanning||photoBusy)?'wait':'pointer',fontFamily:T.font.sans}}>
+          style={{display:'flex',alignItems:'center',flexShrink:0,gap:14,width:'100%',textAlign:'left',padding:'16px 18px',borderRadius:T.radius.card,background: 'var(--bg-surface)', border: '1px solid var(--border-default)', cursor:(scanning||photoBusy)?'wait':'pointer',fontFamily:T.font.sans}}>
           <div style={{width:44,height:44,borderRadius: T.radius.pill,background:'var(--bg-surface)',border:'1px solid var(--accent-border)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,color:'var(--accent)'}}>
             {(scanning||photoBusy)?<div style={{width:18,height:18,border:'2px solid var(--accent-border)',borderTopColor:'var(--accent)',borderRadius: T.radius.pill,animation:'invSpin 0.7s linear infinite'}}/>
               :<svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.2"/></svg>}
@@ -299,7 +299,7 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
       {f('inv.receipt') && (
         <Field d={f('inv.receipt')}>
           {form.receipt_doc_url
-            ?<div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius:T.radius.inner}}>
+            ?<div style={{display:'flex',alignItems:'center',gap:10,borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
                 <span style={{flex:1,minWidth:0,fontSize: 'var(--fs-base)',color:'var(--text-primary)',fontFamily:T.font.sans,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{form.receipt_doc_name||(IV ? IV.attachedFile : 'Συνημμένο αρχείο')}</span>
                 <LinkBtn onClick={()=>openInventoryDoc(form.receipt_doc_url, IV?.fileDidntOpen)}>{IV ? IV.open3 : 'Άνοιγμα'}</LinkBtn>
@@ -314,7 +314,7 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
       )}
 
       {form.purchase_date&&(form.purchase_value||0)>0&&(
-        <div style={{padding:'12px 14px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
+        <div style={{borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',gap:8}}>
             {[
               {label:(IV ? IV.estimatedRemainingValue2 : 'Εκτιμώμενη υπολειπόμενη αξία'),value:fe(calcCurrentValue({...form,id:'',user_id:''} as InventoryItem))},
@@ -442,7 +442,7 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
               πολλαπλασιαζόταν με σταθερά 0,22€/kWh — νούμερο που κανείς δεν είχε
               δηλώσει και που άλλαζε το συμπέρασμα κάθε συσκευής. */}
           {liveKwh>0&&(
-            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 110px), 1fr))',gap:8,padding:'12px 14px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 110px), 1fr))',gap:8,borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
               {[{label:(IV ? IV.kwhMonth : 'kWh/μήνα'),value:fn(liveKwh,1)},{label:(IV ? IV.kwhYear : 'kWh/έτος'),value:fn(liveKwh*12)},
                 {label:(IV ? IV.costMonth : 'Κόστος/μήνα'),value:kwhPrice>0?fe(liveKwh*kwhPrice):fe(0)},
                 {label:(IV ? IV.costYear : 'Κόστος/έτος'),value:kwhPrice>0?fe(liveKwh*kwhPrice*12):fe(0)}].map((k,i)=>(

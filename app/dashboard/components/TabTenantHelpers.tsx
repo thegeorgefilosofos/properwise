@@ -176,7 +176,7 @@ export const s = {
   // τρεις ή μία, ποτέ δύο. Ιδια κλάση και ίδιοι κανόνες με τους δείκτες.
   g3:       { display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap:'14px', '--kpi-lg':3, '--kpi-md':3, '--kpi-sm':1 } as React.CSSProperties,
   g4:       { display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 120px), 1fr))', gap:'14px' } as React.CSSProperties,
-  badge:    (color: string, bg: string) => ({ display:'inline-flex', alignItems:'center', padding:'3px 9px', borderRadius: T.radius.pill, fontSize:'10px', letterSpacing:'0.08em', textTransform:'uppercase' as const, color, background:bg, border:`1px solid color-mix(in srgb, ${color} 20%, transparent)` } as React.CSSProperties),
+  badge:    (color: string, _bg: string) => ({ display:'inline-flex', alignItems:'center', fontSize:'var(--fs-sm)', fontWeight:500, color: color==='var(--accent)' ? 'var(--text-secondary)' : color } as React.CSSProperties),
   tabBtn:   (a: boolean) => ({ padding:'9px 18px', fontSize:'11px', fontWeight: a ? 600 : 400, letterSpacing:'0.04em', cursor:'pointer', border:'none', background:'transparent', color: a ? 'var(--accent)' : 'var(--text-secondary)', borderBottom:`2px solid ${a ? 'var(--accent)' : 'transparent'}`, fontFamily:T.font.sans, transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s', whiteSpace:'nowrap' as const } as React.CSSProperties),
   // ΑΡΙΣΤΕΡΑ, ΟΠΩΣ ΚΑΘΕ ΠΛΑΚΙΔΙΟ ΤΗΣ ΕΦΑΡΜΟΓΗΣ. Το κεντραρισμένο κείμενο δίνει
   // σε κάθε πλακίδιο δικό του αριστερό άκρο, οπότε μια σειρά τεσσάρων δεν έχει
@@ -267,7 +267,7 @@ export function ServicesEditor({ value, onChange, en: W }: { value: ServiceLine[
       </div>
       <Btn variant="secondary" onClick={add}>{W ? W.add : 'Προσθήκη γραμμής'}</Btn>
       {lines.length > 0 && (
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap:'8px', marginTop:'14px', padding:'12px', background:'var(--bg-elevated)', borderRadius:'10px', border:'1px solid var(--border-subtle)' }}>
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap:'8px', marginTop:'14px', borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
           {[
             { label:W ? W.you : 'Πληρώνεις εσύ / μήνα', val:fmt(owner) },
             { label:W ? W.tenant : 'Πληρώνει ο ενοικιαστής / μήνα', val:fmt(tenant) },

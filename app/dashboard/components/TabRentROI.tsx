@@ -662,7 +662,7 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
   const inputsOpen = inputsPinned ?? empty;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="roi-root">
       {/* ═══ Η ΚΕΦΑΛΙΔΑ ΗΤΑΝ ΧΕΙΡΟΠΟΙΗΤΗ ΚΑΙ ΗΤΑΝ Η ΠΕΜΠΤΗ ══════════════════════
           Τίτλος h2 στα 20, υπότιτλος στα 13, δικό της flex με τις ενέργειες
           δεξιά: δηλαδή το PageTitle, γραμμένο ξανά με άλλα νούμερα. Δεκαέξι

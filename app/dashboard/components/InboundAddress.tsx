@@ -40,7 +40,7 @@ export default function InboundAddress({ userId }: { userId: string }) {
 
   const rotate = async () => {
     const { token: fresh, error } = await inbound.rotate(supabase);
-    if (error || !fresh) { notifyError(I ? I.notChanged : 'Η διεύθυνση δεν άλλαξε'); return; }
+    if (error || !fresh) { notifyError(I ? I.notChanged : 'Η διεύθυνση δεν άλλαξε. Δοκίμασε ξανά.'); return; }
     setToken(fresh);
   };
 

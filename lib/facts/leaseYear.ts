@@ -66,10 +66,15 @@ export function leaseMonthsOf(l: LeaseSpan, year: number): number[] {
  * με τη δόση του Νοεμβρίου. Γι' αυτό συμπληρώνονται ΔΟΣΕΙΣ που λείπουν, όχι μήνες.
  */
 export function leaseYearIncome(i: { rents: readonly IncomeRent[]; leases: readonly LeaseSpan[]; year: number }): number {
+  return roundHalfUp(leaseYearMonths(i).reduce((a, b) => a + b, 0), 2);
+}
+
+/** Το ίδιο ποσό στον μήνα κάθε δόσης (Ιανουάριος πρώτος). Δόση χωρίς μήνα μοιράζεται ισόποσα. */
+export function leaseYearMonths(i: { rents: readonly IncomeRent[]; leases: readonly LeaseSpan[]; year: number }): number[] {
   const rents = i.rents.filter(r => (r.period_year ?? i.year) === i.year);
   const monthOf = (r: IncomeRent) => Number(r.period_month) || 0;
   const seen = instalmentStep(rents.map(monthOf));
-  let sum = rents.reduce((t, r) => t + rentIncomeOf(r), 0);
+  const out = rentMonths(rents);
   for (const l of i.leases) {
     if (!(l.monthly > 0)) continue;
     const step = l.step ?? 1;
@@ -85,7 +90,18 @@ export function leaseYearIncome(i: { rents: readonly IncomeRent[]; leases: reado
     const s = DAY.exec(l.start ?? '');
     const first = s ? Number(s[2]) - 1 : 0;
     const starts = leaseMonthsOf(l, i.year).filter(m => ((m - 1 - first) % step + step) % step === 0);
-    sum += l.monthly * step * starts.filter(m => !covered.has(m)).length;
+    for (const m of starts) if (!covered.has(m)) out[m - 1] += l.monthly * step;
   }
-  return roundHalfUp(sum, 2);
+  return out;
+}
+
+/** Το μίσθωμα των καταγεγραμμένων δόσεων ανά μήνα. */
+export function rentMonths(rents: readonly IncomeRent[]): number[] {
+  const out: number[] = new Array(12).fill(0);
+  for (const r of rents) {
+    const m = Number(r.period_month) || 0, v = rentIncomeOf(r);
+    if (m >= 1 && m <= 12) out[m - 1] += v;
+    else for (let k = 0; k < 12; k++) out[k] += v / 12;
+  }
+  return out;
 }

@@ -5,7 +5,7 @@
 // οδηγό/υπολογιστή του properwise.gr. Ένας σύνδεσμος που δεν είναι https ή
 // εσωτερική διαδρομή δεν αποδίδεται ποτέ.
 import { existsSync } from 'node:fs'
-import { numberCitations, safeHref, lawGuide, recordGuide, LAW_GUIDE } from './citations'
+import { answerGuide, numberCitations, safeHref, lawGuide, recordGuide, LAW_GUIDE } from './citations'
 import type { NoaSource } from '@/app/dashboard/components/assistant/NoaSources'
 
 let pass = 0, fail = 0
@@ -34,6 +34,7 @@ ok('href: μη κείμενο κόβεται', safeHref(42) === null)
 const bad = numberCitations([{ id: 'law:x', kind: 'law', label: 'Χ', href: 'javascript:alert(1)' }])
 ok('κακός σύνδεσμος από τον διακομιστή: ετικέτα χωρίς σύνδεσμο', bad[0].href === null)
 
+ok('ένας οδηγός, του πρώτου νόμου που έχει', answerGuide([e9, { ...law, id: 'law:vat-rates' }, law]) === '/odigos/forologia-enoikion-2026' && answerGuide([e9]) === null)
 ok('νόμος χωρίς οδηγό: null', lawGuide('vat-rates') === null)
 ok('εγγραφή αγνώστου είδους: null', recordGuide('expense:1') === null)
 // Κάθε οδηγός της αντιστοίχισης υπάρχει ως σελίδα: αλλιώς η ετικέτα θα έβγαζε 404.

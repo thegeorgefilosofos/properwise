@@ -306,7 +306,7 @@ export default function OccupancyPanel({ propertyId, userId, profileType = 'indi
                   Χωρίς σημασιολογικό κόκκινο: η ιεραρχία βγαίνει από τη θέση και
                   το βάρος, όπως παντού αλλού στο προϊόν. */}
               {(tax.unresolvedCount > 0 || tax.undeclaredCount > 0) && (
-                <div style={{ marginTop: T.sp.lg, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ marginTop: T.sp.lg, borderTop: '1px solid var(--hairline)', padding: '12px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {tax.undeclaredCount > 0 && (
                     <div style={{ fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                       <strong style={{ color: 'var(--text-primary)' }}>{tax.undeclaredCount} {tax.undeclaredCount === 1 ? 'αδήλωτη διαμονή' : 'αδήλωτες διαμονές'}.</strong>{' '}

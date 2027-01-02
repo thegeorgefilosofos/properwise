@@ -711,8 +711,8 @@ export function ToolCta({ title, body, href = withSignupEntry('/signup', 'calcul
   const to = tool ? withToolSource(href, tool) : href;
   return (
     <div className="po-noprint" style={{
-      marginTop: 20, padding: 'clamp(16px, 4vw, 22px)', borderRadius: T.radius.card,
-      border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)',
+      marginTop: 24, padding: '20px 0',
+      borderTop: '1px solid var(--hairline)',
       display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14,
     }}>
       <div style={{ flex: 1, minWidth: 240 }}>

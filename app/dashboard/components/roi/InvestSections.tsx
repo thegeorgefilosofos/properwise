@@ -9,7 +9,7 @@
 // τους διαβάζουν και τα πλακίδια και οι δύο αναφορές.
 // ═══════════════════════════════════════════════════════════════════════════
 import { Dots } from '@/components/DotRow';
-import { T, fe, fp, fn, fixedCols, Tile, widestOf, Btn } from '@/components/Theme';
+import { fe, fp, fn, fixedCols, Tile, widestOf, Btn } from '@/components/Theme';
 import { NumberInput, fieldLabelStyle, SegmentControl } from '../UIComponents';
 import type { CompoundResult, DealResult, LeverageResult } from '@/lib/market/returns';
 import { useGlossary } from './useGlossary';
@@ -199,7 +199,7 @@ export function ToolsSection({
               άλλη κατακόρυφο το καθένα. Τώρα: η κρίση πάνω, από κάτω οι δύο
               αριθμοί που τη βγάζουν, ετικέτα αριστερά και τιμή δεξιά, στην
               ίδια στήλη ώστε να συγκρίνονται με μια ματιά. */}
-          <div style={{ marginTop: 14, padding: '10px 12px', borderRadius: T.radius.popup, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+          <div style={{ marginTop: 14, borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
             <p style={{ margin: 0, fontSize: 'var(--fs-base)', fontWeight: 700, fontFamily: SANS, color: 'var(--text-primary)' }}>
               {lev.positiveCarry ? (RO ? RO.positiveLeverage2 : 'Θετική μόχλευση') : (RO ? RO.negativeLeverage2 : 'Αρνητική μόχλευση')}
             </p>
@@ -291,7 +291,7 @@ export function DealSection({
           για να βρεις με ποιο επιτόκιο υπολογίστηκε η NPV έπρεπε να
           διαβάσεις πενήντα λέξεις. Ό,τι είναι ζευγάρι «όνομα, τιμή» δεν
           είναι πρόταση, είναι γραμμή. */}
-      <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: T.radius.popup, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+      <div style={{ marginTop: 14, borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
         <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: SANS, margin: '0 0 10px' }}>{RO ? RO.theAssumptionsOfThe : 'Οι παραδοχές του υπολογισμού'}</p>
         <div {...fixedCols(3, 14, 'start')}>
           {[
@@ -402,7 +402,7 @@ export function SensitivitySection({ scenarios, term, breakEvenOcc }: {
         </div>
       </div>
       {term === 'short' && breakEvenOcc !== null && (
-        <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+        <div style={{ marginTop: 12, borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
           <p style={{ margin: 0, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: SANS, fontWeight: 600 }}><GlueTail text={`${RO ? RO.breakEvenOccupancy : 'Πληρότητα ισοσκελισμού: '}${isFinite(breakEvenOcc) ? fp(Math.min(100, breakEvenOcc)) : (RO ? RO.notAchievable : 'μη εφικτή')}`}><TermInfo term={RO ? RO.breakEvenOccupancy2 : 'Πληρότητα ισοσκελισμού'} text={G.break_even} /></GlueTail>
           </p>
           <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: SANS, lineHeight: 1.5 }}>

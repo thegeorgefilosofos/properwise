@@ -153,7 +153,7 @@ export function Card({ children, style, className, pad = 'sm', gap = true, eleva
     </div>
   );
   return (
-    <div className={flatCards ? (className ? `${className} ds-flat` : 'ds-flat') : className} tabIndex={tabIndex} style={{
+    <div className={[className, flatCards ? 'ds-flat' : style?.background ? null : 'sec-card'].filter(Boolean).join(' ') || undefined} tabIndex={tabIndex} style={{
       background: 'var(--surface-raised)',
       border: flat ? 'none' : '1px solid var(--border-raised)',
       borderRadius: 'var(--radius)', padding: CARD_PAD[pad], marginBottom: gap ? T.sp.lg : 0,
@@ -975,10 +975,14 @@ export function Bar({
   );
 }
 
+// ΛΕΞΗ ΚΑΤΑΣΤΑΣΗΣ, ΟΧΙ ΧΑΠΙ (ιδιοκτήτης, 01/01/2027). Χρωματιστό φόντο, περίγραμμα ίδιου
+// τόνου και έντονα 11 έκαναν κάθε λίστα να μοιάζει με έτοιμο πρότυπο. Η λέξη αρκεί· μόνο
+// όταν η κατάσταση έχει τόνο παίρνει μπροστά μια μικρή τελεία.
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
   const tv = toneVars(tone);
   return (
-    <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, padding: '3px 9px', borderRadius: T.radius.badge, background: tv.bg, border: `1px solid ${tv.border}`, color: tv.color, fontFamily: T.font.sans, whiteSpace: 'nowrap' as const }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-sm)', fontWeight: 500, color: tv.color, fontFamily: T.font.sans, whiteSpace: 'nowrap' as const }}>
+      {tone !== 'neutral' && tone !== 'accent' && <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: `var(--${tone})`, flexShrink: 0 }} />}
       {children}
     </span>
   );
@@ -1002,7 +1006,7 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
 export function Chip({ children, tone = 'neutral', title }: { children: ReactNode; tone?: Tone; title?: string }) {
   const tv = toneVars(tone);
   return (
-    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-xs)', fontWeight: 700, padding: '3px 9px', borderRadius: T.radius.pill, background: tv.bg, border: `1px solid ${tv.border}`, color: tv.color, fontFamily: T.font.sans, maxWidth: '100%', whiteSpace: 'normal' as const, overflowWrap: 'anywhere' as const, letterSpacing: '0.01em', lineHeight: 1.4 }}>
+    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-sm)', fontWeight: 500, color: tv.color, fontFamily: T.font.sans, maxWidth: '100%', whiteSpace: 'normal' as const, overflowWrap: 'anywhere' as const, lineHeight: 1.4 }}>
       {children}
     </span>
   );
@@ -1035,9 +1039,9 @@ export function Chip({ children, tone = 'neutral', title }: { children: ReactNod
 export function InfoBanner({ children, tone = 'info', className }: { children: ReactNode; tone?: Tone; className?: string }) {
   const tv = toneVars(tone);
   return (
-    <div style={{ background: tv.bg, border: `1px solid ${tv.border}`, borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 10, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+    <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '12px 0', marginBottom: 12, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
       <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: tv.color, flexShrink: 0, marginTop: 6 }}/>
-      <div className={className} style={{ flex: 1, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.6 }}>{children}</div>
+      <div className={className} style={{ flex: 1, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>{children}</div>
     </div>
   );
 }
@@ -1186,9 +1190,8 @@ export function EmptyState({ title, hint, action, icon, page, points }: { title:
   // γραμμή ΜΕΣΑ σε κάρτα (παρακάτω) δεν το παίρνει: κάθεται δίπλα σε πίνακες
   // και λίστες, όπου θα ήταν θόρυβος.
   if (page) return (
-    <div className="po-grid po-grid-band" style={{ ['--grid-h' as string]: '128px', padding: `${T.sp.xxl}px`, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, boxShadow: 'var(--highlight-inset), var(--elev-1)', fontFamily: T.font.sans }}>
+    <div className="po-grid po-grid-band" style={{ ['--grid-h' as string]: '128px', padding: `${T.sp.xxl}px 0`, borderTop: '1px solid var(--hairline)', fontFamily: T.font.sans }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: T.sp.lg }}>
-        {icon && <span aria-hidden style={{ width: T.h.lg, height: T.h.lg, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: T.radius.inner, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>{icon}</span>}
         <div style={{ minWidth: 0, flex: 1 }}>
           <h2 style={{ ...TT.h2, fontSize: 18, margin: 0, color: 'var(--text-primary)', textWrap: 'balance' as const }}>{title}</h2>
           {hint && <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' as const }}>{hint}</p>}

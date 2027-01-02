@@ -32,6 +32,7 @@ import {
 import { MODEL_DEEP, MODEL_FAST, modelFor } from '../lib/assistant/model';
 import { athensNowLabel, athensToday } from '../lib/core/time';
 import { fn } from '../lib/core/format';
+import { siteKnowledge } from '../lib/assistant/siteKnowledge';
 import { noaSystemBlocks, buildPersonalPrompt, parseAction, DEFAULT_PREFS } from '../app/dashboard/components/assistantPersona';
 
 const args = process.argv.slice(2);
@@ -107,8 +108,10 @@ async function ask(body: ReturnType<typeof evalRequestBody>): Promise<string> {
 
 async function main() {
   const rows: SuiteRow[] = await runSuite(cases, async c => {
-    const system = noaSystemBlocks([{ role: 'user', content: c.question }], personal);
-    if (!system) throw new Error(`${c.id}: δεν φτιάχτηκε system`);
+    const blocks = noaSystemBlocks([{ role: 'user', content: c.question }], personal);
+    if (!blocks) throw new Error(`${c.id}: δεν φτιάχτηκε system`);
+    // Οι οδηγοί και η εταιρεία στο πρώτο μπλοκ, όπως ο διακομιστής.
+    const system = blocks.map((b, i) => (i === 0 ? { ...b, text: b.text + siteKnowledge() } : b));
     const body = evalRequestBody(c, system, model ?? modelFor(c.question));
     // Ό,τι θα έβλεπε ο χρήστης: χωρίς ετικέτες ενεργειών, πριν από το πρώτο ακίνητο.
     return parseAction(await ask(body), null).clean;

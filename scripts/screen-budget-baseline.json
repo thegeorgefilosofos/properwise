@@ -67,7 +67,7 @@
     },
     "app/dashboard/components/TabInventory.tsx": {
       "primary": 4,
-      "words": 411
+      "words": 407
     },
     "app/dashboard/components/TabLoan.tsx": {
       "primary": 1,
@@ -163,7 +163,7 @@
     },
     "app/logistes/page.tsx": {
       "primary": 0,
-      "words": 982
+      "words": 845
     },
     "app/logistis/[code]/page.tsx": {
       "primary": 0,
@@ -207,7 +207,7 @@
     },
     "app/signup/page.tsx": {
       "primary": 1,
-      "words": 180
+      "words": 178
     },
     "app/sygkrisi-timologion-revmatos/page.tsx": {
       "primary": 0,
@@ -255,7 +255,7 @@
     },
     "app/ypologismos-forou-enoikion/page.tsx": {
       "primary": 0,
-      "words": 494
+      "words": 493
     },
     "app/ypologismos-stegastikou-daneiou/page.tsx": {
       "primary": 0,

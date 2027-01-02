@@ -149,9 +149,8 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
       <div style={shell}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           <span aria-hidden style={{
-            width: 34, height: 34, flexShrink: 0, borderRadius: 10,
-            background: 'var(--accent-soft)', border: '1px solid var(--accent-border)',
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)',
+            width: 24, height: 24, flexShrink: 0,
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)',
           }}>
             <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
           </span>
@@ -201,9 +200,8 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
         {!embedded && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span aria-hidden style={{
-            width: 30, height: 30, flexShrink: 0, borderRadius: 10,
-            background: 'var(--accent-soft)', border: '1px solid var(--accent-border)',
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)',
+            width: 24, height: 24, flexShrink: 0,
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)',
           }}>
             <svg aria-hidden="true" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
           </span>

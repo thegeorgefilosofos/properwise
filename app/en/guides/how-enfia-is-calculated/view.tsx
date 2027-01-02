@@ -55,6 +55,7 @@ const ZONE = Object.entries(ENFIA_ZONE_TAX).map(([k, tax]) => [zoneRange(k), f.f
 const FLOOR_BANDS: [string, keyof typeof ENFIA_FLOOR_COEF][] = [
   ['Basement', 'basement'], ['Ground and 1st floor', 'ground'], ['2nd and 3rd floor', 'second'],
   ['4th and 5th floor', 'fourth'], ['6th floor and up', 'fifth_plus'],
+  ['Detached house, instead of a floor', 'house'],
 ];
 const FLOOR = FLOOR_BANDS.map(([label, key]) => [label, f.fn(ENFIA_FLOOR_COEF[key], 2)] as const);
 const WEALTH = ENFIA_WEALTH_REDUCTION.map((w, i) => [
@@ -187,7 +188,7 @@ export default function Page() {
         <p className="lg-p" style={{ marginTop: 16 }}>{`The last two rows are for old buildings. Those built before ${ENFIA_PRE_YEAR} have a coefficient of ${f.fn(PRE.coef, 2)} and those over ${ENFIA_CENTURY_YEARS} years old ${f.fn(OVER.coef, 2)}. For ENFIA ${year}, ${f.fn(OVER.coef, 2)} applies when the most recent permit (or, without a permit, the construction) dates from ${old.over100.to} or earlier. The other buildings from before ${ENFIA_PRE_YEAR} get ${f.fn(PRE.coef, 2)}, counted from the year they were built, even if a later permit exists. The law does not say which rule wins when both apply. We use ${f.fn(OVER.coef, 2)}, because otherwise the ${ENFIA_CENTURY_YEARS}-year rule would not apply to any building before ENFIA ${ENFIA_PRE_YEAR + ENFIA_CENTURY_YEARS + 1}.`}</p>
         <p className="lg-p gd-lead">And the floor coefficient:</p>
         <GuideTable caption="Floor coefficient" head={['Floor', 'Coefficient']} min="260px" rows={FLOOR} />
-        <p className="lg-p" style={{ marginTop: 16 }}>{`The frontage coefficient counts how many sides of the building face a street: ${f.fn(ENFIA_FACADE_COEF[0], 2)} with none, ${f.fn(ENFIA_FACADE_COEF[1], 2)} with one and ${f.fn(ENFIA_FACADE_COEF[2], 2)} with two or more. Storage rooms and parking spaces count at one tenth, with no floor or frontage coefficient. A detached house has a coefficient of its own, not used in the examples.`}</p>
+        <p className="lg-p" style={{ marginTop: 16 }}>{`The frontage coefficient counts how many sides of the building face a street: ${f.fn(ENFIA_FACADE_COEF[0], 2)} with none, ${f.fn(ENFIA_FACADE_COEF[1], 2)} with one and ${f.fn(ENFIA_FACADE_COEF[2], 2)} with two or more. Storage rooms and parking spaces count at one tenth, with no floor or frontage coefficient. For a detached house the floor coefficient does not apply; its own takes its place.`}</p>
       </>,
     },
     {

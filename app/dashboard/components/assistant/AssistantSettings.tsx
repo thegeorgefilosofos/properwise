@@ -62,7 +62,7 @@ export function AssistantSettings({ draft, onSave, onCancel, onClearMemory, hasM
           </span>
         )}
         {memory && facts.length > 0 && (
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '11px 12px' }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
               <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-secondary)' }}>{E ? E.facts : 'Τι θυμάται'}</div>
               <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 600 }}><LinkBtn tone="quiet" onClick={onForgetAllFacts}>{E ? E.forgetAll : 'Ξέχασέ τα όλα'}</LinkBtn></span>

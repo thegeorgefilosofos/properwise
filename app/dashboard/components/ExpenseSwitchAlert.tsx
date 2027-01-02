@@ -74,9 +74,7 @@ export default function ExpenseSwitchAlert({ propertyId, userId, onOpen }: {
       {visible.map(r => (
         <div key={r.section} style={{
           display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap',
-          background: 'var(--surface-raised)', border: '1px solid var(--border-raised)',
-          borderRadius: T.radius.card, padding: '12px 16px',
-          boxShadow: 'var(--highlight-inset), var(--elev-1)',
+          borderTop: '1px solid var(--hairline)', padding: '12px 0',
         }}>
           <span aria-hidden style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--accent)', flexShrink: 0, marginTop: 8 }} />
           <div style={{ flex: 1, minWidth: 200 }}>

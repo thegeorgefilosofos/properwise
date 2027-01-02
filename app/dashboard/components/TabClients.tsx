@@ -116,7 +116,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
   }, [connectPropertyId, loading, openIcal, onConnectConsumed]);
 
   // ── Κοινά inline styles ────────────────────────────────────────────────────
-  const inp: React.CSSProperties = { background: 'var(--bg-base)', border: '1px solid var(--border-control)', borderRadius: T.radius.xs, padding: '10px 16px', color: 'var(--text-primary)', fontSize: 14, height: T.h.lg, width: '100%', outline: 'none', boxSizing: 'border-box', fontFamily: T.font.sans };
+  const inp: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border-control)', borderRadius: T.radius.xs, padding: '10px 16px', color: 'var(--text-primary)', fontSize: 14, height: T.h.lg, width: '100%', outline: 'none', boxSizing: 'border-box', fontFamily: T.font.sans };
   const lbl: React.CSSProperties = { fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', display: 'block', marginBottom: 8, fontFamily: T.font.sans };
   const msgLink: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', minHeight: T.h.sm, fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', padding: '3px 9px', borderRadius: T.radius.pill, border: '1px solid var(--border-subtle)', background: 'var(--accent-soft)', whiteSpace: 'nowrap' };
   const fGrid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 14 };
@@ -244,7 +244,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
                 {avatar(c.full_name, 36)}
                 <div className="gl-who">
                   <span className="gl-name po-elide" title={c.full_name}>{c.full_name}</span>
-                  <span className="gl-sub">{st.stayCount > 0 ? [when, st.nights === 1 ? `1\u00a0${G ? G.night : 'νύχτα'}` : `${st.nights}\u00a0${(G ? G.nights3 : ' νύχτες').trim()}`].filter(Boolean).join(' · ') : (G ? G.noRecordedStays : 'Χωρίς καταγεγραμμένες διαμονές')}</span>
+                  <span className="gl-sub">{st.stayCount > 0 ? [when, st.nights === 1 ? `1\u00a0${G ? G.night : 'νύχτα'}` : `${st.nights}\u00a0${(G ? G.nights3 : ' νύχτες').trim()}`].filter(Boolean).map(x => <span key={x}>{x}</span>) : (G ? G.noRecordedStays : 'Χωρίς καταγεγραμμένες διαμονές')}</span>
                 </div>
                 <div className="gl-end">
                   {st.stayCount > 0 && <span className="gl-sum" title={G ? G.declarableGrossWithoutThe : 'Δηλωτέο ακαθάριστο, χωρίς το τέλος ανθεκτικότητας'}>{fe(totals(cStays).revenue)}</span>}
@@ -360,7 +360,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
             {/* Η ΠΛΗΡΟΤΗΤΑ ΜΕ ΣΩΣΤΟ ΠΑΡΟΝΟΜΑΣΤΗ και δεύτερο νούμερο για την
                 υψηλή περίοδο. Πριν διαιρούσε με 365 και το εποχιακό εξοχικό
                 εμφανιζόταν στο «16%». */}
-            <div className="tile-row" style={{ marginBottom: 16 }}>
+            <div className="tile-row" data-pair="" style={{ marginBottom: 16 }}>
               {statTile(tot.unresolved > 0 ? (G ? G.grossIndicative : 'Ακαθάριστα, ενδεικτικά') : (G ? G.declarableGross : 'Δηλωτέα ακαθάριστα'), fe(tot.revenue))}
               {statTile((G ? G.climateResilienceLevy : 'Τέλος ανθεκτικότητας'), tot.climateLevy > 0 ? fe(tot.climateLevy) : fe(0), { title: (G ? G.collectedFromGuestsOn : 'Εισπράχθηκε από τους επισκέπτες για λογαριασμό του κράτους. Δεν είναι έσοδό σου.') })}
               {statTile((G ? G.platformCommissions : 'Προμήθειες πλατφορμών'), tot.platformFees > 0 ? fe(tot.platformFees) : fe(0), { title: (G ? G.aDeductibleExpenseIt : 'Δαπάνη που εκπίπτει. Δεν μειώνει το δηλωτέο έσοδο.') })}
@@ -408,7 +408,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14, alignItems: 'stretch' }}>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <div style={{ ...lbl, marginBottom: 8 }}>{G ? G.byChannel : 'Ανά κανάλι'}</div>
-                <div style={{ flex: 1, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 14, boxShadow: 'var(--highlight-inset), var(--elev-1)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ flex: 1, borderTop: '1px solid var(--hairline)', padding: '16px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
                   {chRows.map(r => {
                     const pct = Math.max(2, (r.revenue / maxCh) * 100);
                     return (
@@ -444,7 +444,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
 
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <div style={{ ...lbl, marginBottom: 8 }}>{G ? G.byMonth : 'Ανά μήνα'}</div>
-                <div style={{ flex: 1, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 14, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>
+                <div style={{ flex: 1, borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
                   {(() => {
                     // ΤΟ ΙΔΙΟ ΓΡΑΦΗΜΑ ΜΕ ΤΟ ΙΣΤΟΡΙΚΟ ΤΩΝ ΔΑΠΑΝΩΝ: χρώματα σειράς,
                     // μέσος όρος των μηνών ΜΕ έσοδα (οι κενοί μήνες δεν είναι
@@ -706,7 +706,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
                     const fee = parseFloat(stayForm.platform_fee) || 0;
                     const gross = Math.max(0, g - levy);
                     return (
-                      <div style={{ marginTop: 12, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 14px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.8 }}>{G ? G.guestPaid2 : 'Πλήρωσε ο επισκέπτης '}<strong style={{ fontFamily: T.font.num }}>{fe(g)}</strong>
+                      <div style={{ marginTop: 12, borderTop: '1px solid var(--hairline)', padding: '8px 0', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.8 }}>{G ? G.guestPaid2 : 'Πλήρωσε ο επισκέπτης '}<strong style={{ fontFamily: T.font.num }}>{fe(g)}</strong>
                         {' − '}{G ? G.levy : 'τέλος '}<strong style={{ fontFamily: T.font.num }}>{fe(levy)}</strong>
                         {' = '}<strong style={{ fontFamily: T.font.num, color: 'var(--text-primary)' }}>{G ? G.declarableGross3 : 'δηλωτέο ακαθάριστο '}{fe(gross)}</strong>
                         <br />
@@ -805,7 +805,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
                          Και δεν είναι γούστο: ο κανόνας του έργου λέει ότι η
                          κατάσταση γράφεται με λέξη, όχι με χρώμα — τον ίδιο λόγο
                          που έφυγε το κόκκινο από τα πλακίδια του Δανείου. */
-                      <div key={s.id} style={{ background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 12, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>
+                      <div key={s.id} style={{ borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                           <div style={{ minWidth: 0 }}>
                             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -883,7 +883,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
                 const active = MSG_TEMPLATES.find(t => t.id === msgId) || MSG_TEMPLATES[0];
                 const text = G ? G.buildMessage(active.id, msgCtx!) : buildMessage(active.id, msgCtx!);
                 return (
-                  <div style={{ background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 16, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>
+                  <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
                     <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>{text}</div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
                       {/* Τα δύο πρώτα είναι ΠΡΟΟΡΙΣΜΟΣ, οπότε παίρνουν `href` και μένουν
@@ -933,7 +933,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {docs.map(d => (
-                    <div key={d.id} style={{ background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 12, boxShadow: 'var(--highlight-inset), var(--elev-1)', display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div key={d.id} style={{ borderTop: '1px solid var(--hairline)', padding: '12px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
                       <div style={{ width: 38, height: 38, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', flexShrink: 0 }}>
                         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
                       </div>

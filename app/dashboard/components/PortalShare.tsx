@@ -255,7 +255,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
     setBusy(false);
     if (error) { notifyError(failed('Η ρύθμιση της πύλης δεν αποθηκεύτηκε', error)); return; }
     setLinkTenant(tenant.id);
-    notifyOk('Ο σύνδεσμος δέθηκε στον τρέχοντα ενοικιαστή');
+    notifyOk('Ο σύνδεσμος ανήκει πια στον τωρινό ενοικιαστή');
   };
 
   // Αλλαγή ενοικιαστή: ΔΕΝ αρκεί να αλλάξει το tenant_id — ο προηγούμενος έχει
@@ -347,7 +347,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
       event_date: today, priority: 'high',
       notes: r.description ? `Αίτημα ενοικιαστή, ${r.description}` : 'Αίτημα ενοικιαστή',
     })]);
-    if (error) { notifyError('Το αίτημα δεν μπήκε στο Ημερολόγιο'); return; }
+    if (error) { notifyError('Το αίτημα δεν μπήκε στο Ημερολόγιο. Δοκίμασε ξανά.'); return; }
     setSynced(prev => new Set(prev).add(r.id));
     if (r.status === 'new') setStatus(r.id, 'in_progress');
     notifyOk(`«${r.title}» μπήκε στο Ημερολόγιο με σημερινή ημερομηνία. Την αλλάζεις από το Ημερολόγιο.`);
@@ -363,7 +363,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
       date: athensToday(), paid: true,
       notes: r.description ? `Από αίτημα ενοικιαστή, ${r.description}` : 'Από αίτημα ενοικιαστή',
     })]);
-    if (error) { notifyError('Η δαπάνη δεν καταχωρήθηκε'); return; }
+    if (error) { notifyError('Η δαπάνη δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return; }
     setCostFor(null); setCost('');
     notifyOk(`Η δαπάνη ${fe(amt)} καταχωρήθηκε στις Δαπάνες.`);
   };
@@ -428,7 +428,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                   ως τώρα κανέναν τρόπο να το δει — και ο παλιός ενοικιαστής
                   έβλεπε τα στοιχεία του νέου. Μία πρόταση, ένα κουμπί. */}
               {staleLink && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: 10, padding: '10px 12px', marginBottom: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0', marginBottom: 12 }}>
                   <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--warning-on-container)', lineHeight: 1.5, flex: 1, minWidth: 200 }}>
                     Ο σύνδεσμος ανήκει στον προηγούμενο ενοικιαστή. Έκδωσε νέον για <strong>{tenant?.full_name || 'τον σημερινό ενοικιαστή'}</strong>· ο παλιός παύει αμέσως να ισχύει.
                   </div>
@@ -437,7 +437,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                 </div>
               )}
               {unboundLink && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: '10px 12px', marginBottom: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', borderTop: '1px solid var(--hairline)', padding: '8px 0', marginBottom: 12 }}>
                   <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, flex: 1, minWidth: 200 }}>
                     Ο σύνδεσμος δεν είναι δεμένος σε ενοικιαστή, οπότε θα ακολουθεί όποιον μένει κάθε φορά. Δέσ&apos; τον στον <strong>{tenant?.full_name || 'σημερινό ενοικιαστή'}</strong>· ο ίδιος σύνδεσμος συνεχίζει να δουλεύει.
                   </div>
@@ -445,7 +445,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                 </div>
               )}
               {justRevoked && (
-                <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 12px', marginBottom: 12 }}>
+                <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', borderTop: '1px solid var(--hairline)', padding: '8px 0', marginBottom: 12 }}>
                   <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, flex: 1, minWidth: 200 }}>
                     Ο νέος σύνδεσμος δεν έχει σταλεί ακόμη στον ενοικιαστή.
                   </div>
@@ -471,7 +471,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
               {/* ΤΟ PIN ΦΑΙΝΕΤΑΙ ΜΙΑ ΦΟΡΑ. Στη βάση ζει μόνο το hash, οπότε αν χαθεί
                   ο ιδιοκτήτης ορίζει νέο από τις ρυθμίσεις. */}
               {freshPin && (
-                <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '10px 12px', marginBottom: 14 }}>
+                <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0', marginBottom: 14 }}>
                   <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, flex: 1, minWidth: 200 }}>
                     Κωδικός PIN: <strong style={{ fontFamily: T.font.num, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', letterSpacing: '0.08em', userSelect: 'all' }}>{freshPin}</strong>
                     {pinCopy === 'failed' && <><br /><span role="alert" style={{ color: 'var(--warning-on-container)' }}>Δεν αντιγράφηκε, σημείωσέ το.</span></>}
@@ -484,7 +484,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                 </div>
               )}
               {!pinSet && !freshPin && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 12px', marginBottom: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', borderTop: '1px solid var(--hairline)', padding: '8px 0', marginBottom: 14 }}>
                   <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, flex: 1, minWidth: 200 }}>
                     Η πύλη ανοίγει χωρίς κωδικό: όποιος έχει τον σύνδεσμο βλέπει το IBAN πληρωμής και τα στοιχεία της μίσθωσης.
                   </div>
@@ -552,7 +552,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', textDecoration: done ? 'line-through' : 'none', opacity: done ? 0.6 : 1 }}>{r.title}</span>
-                            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: `var(--${st.tone})`, background: `var(--${st.tone}-soft)`, border: `1px solid var(--${st.tone}-border)`, borderRadius: T.radius.badge, padding: '3px 9px', fontFamily: T.font.sans }}>{st.label}</span>
+                            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: `var(--${st.tone})`, background: `var(--${st.tone}-soft)`, border: `1px solid var(--${st.tone}-border)`, borderRadius: T.radius.badge, padding: '3px 9px', fontFamily: T.font.sans }}>{st.label}</span>
                           </div>
                           {r.description && <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.5 }}>{r.description}</div>}
                           {(signedPhotos[r.id]?.length ?? 0) > 0 && (

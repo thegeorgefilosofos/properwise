@@ -207,10 +207,10 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
                 στην αρχική οθόνη. Το λέμε εδώ, δίπλα στην αναμονή, αντί να
                 αφήνουμε τον χρήστη να περιμένει κάτι που έχει ήδη σε άλλη μορφή. */}
             {installed ? (
-              <div style={{ marginTop: 10, padding: '10px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }}>
+              <div style={{ marginTop: 10, borderTop: '1px solid var(--hairline)', padding: '8px 0', fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }}>
                 <strong style={{ color: 'var(--text-primary)' }}>{AC ? AC.youAlreadyHaveIt : 'Το έχεις ήδη στην αρχική οθόνη.'}</strong>{' '}{AC ? AC.deviceNotificationsAreTurned : 'Οι ειδοποιήσεις συσκευής ανάβουν από τον «Λογαριασμό», ενότητα «Ειδοποιήσεις».'}</div>
             ) : (
-              <div style={{ marginTop: 10, padding: '10px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
+              <div style={{ marginTop: 10, borderTop: '1px solid var(--hairline)', padding: '8px 0', fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
                 <div>
                   <strong style={{ color: 'var(--text-primary)' }}>{AC ? AC.installItOnYour : 'Εγκατέστησέ το από τώρα στην αρχική οθόνη.'}</strong>{' '}{AC ? AC.itOpensWithIts : 'Ανοίγει με δικό του εικονίδιο, χωρίς μπάρα διεύθυνσης· δέχεται και ειδοποιήσεις.'}{!installable && <>
                     {' '}{AC ? AC.in : 'Σε '}<strong style={{ color: 'var(--text-primary)' }}>Android</strong>{AC ? AC.menuInstallAppIn : ': μενού «⋮» · «Εγκατάσταση εφαρμογής». Σε '}<strong style={{ color: 'var(--text-primary)' }}>iPhone</strong>{AC ? AC.shareAddToHome : ': «Κοινή χρήση» · «Προσθήκη στην οθόνη Αφετηρίας».'}</>}
@@ -237,9 +237,7 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
                     role="status"
                     style={{
                       display: 'inline-flex', alignItems: 'center', gap: 8,
-                      padding: '9px 18px', borderRadius: T.radius.btn,
-                      fontSize: 12, fontWeight: 700, fontFamily: T.font.sans,
-                      background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', color: 'var(--positive)',
+                      fontSize: 'var(--fs-base)', fontWeight: 500, fontFamily: T.font.sans, color: 'var(--text-primary)',
                     }}
                   >
                     <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>{AC ? AC.weLlLetYou : 'Θα σε ειδοποιήσουμε'}</span>

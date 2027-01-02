@@ -98,7 +98,7 @@ function rowOf(r: Record<string, unknown>, isAct: boolean, currentYear: number):
 /** Η απάντηση της ανάγνωσης, ως `MyAadeParse`. Καθαρή συνάρτηση. */
 export function parsePhotoReply(raw: unknown, currentYear: number): MyAadeParse {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return { status: 'unrecognized', kind: 'unknown', reason: 'Η φωτογραφία δεν διαβάστηκε. Τράβηξέ τη ξανά, ίσια και με καλό φως.' };
+    return { status: 'unrecognized', kind: 'unknown', reason: 'Η φωτογραφία δεν διαβάστηκε. Τράβηξέ την ξανά, ίσια και με καλό φως.' };
   }
   const o = raw as Record<string, unknown>;
   if (o.doc !== 'e9' && o.doc !== 'enfia_act') {

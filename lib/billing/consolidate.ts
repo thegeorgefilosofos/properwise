@@ -19,7 +19,7 @@
 // πια «αυτόματη έκπτωση» ούτε λάθος νόμο/ημερομηνία.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { rentalIncomeTax, marginalRate, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, type TaxBracket } from './greekTax'
+import { rentalIncomeTax, marginalRate, rentalBracketsForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, type TaxBracket } from './greekTax'
 import { presumptiveDeductionRateForYear } from './presumptive'
 import {
   consolidateIndividual, PRESUMPTIVE_DEDUCTION_RATE,
@@ -31,7 +31,7 @@ import { fpRate, grDateOf } from '@/lib/core/format'
 // Ο κανόνας ζει στο lib/billing/presumptive.ts ώστε οι δημόσιοι υπολογιστές να
 // τον παίρνουν χωρίς τη λογιστική κατάσταση· εδώ επανεξάγεται για όσους τον
 // διάβαζαν από αυτό το αρχείο.
-export { presumptiveDeductionRate, bankReceiptMatters, presumptiveDeductionRateForYear } from './presumptive'
+export { presumptiveDeductionRate, bankReceiptMatters, presumptiveDeductionRateForYear, presumptiveSplit } from './presumptive'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο ΤΡΟΠΟΣ ΕΙΣΠΡΑΞΗΣ ΜΕΤΡΑΕΙ ΜΟΝΟ ΑΠΟ ΤΗ ΧΡΗΣΗ 2027 ΚΑΙ ΜΕΤΑ
@@ -83,6 +83,9 @@ export interface RentSource {
    * κλίμακα ενοικίων. Το γράφει μόνο η `taxpayerRentSources`.
    */
   strBusiness?: boolean
+  /** Το εισόδημα ανά μήνα (Ιανουάριος πρώτος). Το 2027 η κύρωση των μετρητών πιάνει μόνο
+   *  τους μήνες από τον Ιούλιο· χωρίς αυτό μετρά ισόποσα. */
+  monthWeights?: readonly number[]
 }
 
 export interface ConsolidatedShare {
@@ -122,7 +125,11 @@ const regimeOf = (s: RentSource): TaxRegime =>
  * Τα ακίνητα χωρίς εισόδημα επιστρέφονται με μηδενικό μερίδιο (δεν αλλοιώνουν
  * την κλίμακα, αλλά ούτε εξαφανίζονται από την οθόνη που τα εμφανίζει).
  */
-export function consolidateRentTax(items: RentSource[], brackets?: TaxBracket[], year?: number | null): ConsolidatedRentTax {
+export function consolidateRentTax(items: RentSource[], givenBrackets?: TaxBracket[], year?: number | null): ConsolidatedRentTax {
+  // Η ΚΛΙΜΑΚΑ ΑΚΟΛΟΥΘΕΙ ΤΟ ΕΤΟΣ. Κανένας καλών δεν έδινε κλίμακα, οπότε και τα ενοίκια του
+  // 2025 έβγαιναν με του 2026: στα 20.000€ η Νόα έγραφε 3.550€ αντί για 4.250€ και η
+  // σύγκριση «από πέρυσι» της Επισκόπησης έπαιρνε μικρότερο φόρο για πέρυσι.
+  const brackets = givenBrackets ?? rentalBracketsForYear(year)
   // Ο τρόπος είσπραξης αλλάζει τον φόρο ΜΟΝΟ όταν η κύρωση ισχύει (χρήσεις από
   // το 2027). Ως τότε κάθε ακίνητο κρατά την τεκμαρτή έκπτωση, ό,τι κι αν
   // δήλωσε ο χρήστης για την τράπεζα· δες `presumptiveDeductionRateForYear`.
@@ -143,7 +150,7 @@ export function consolidateRentTax(items: RentSource[], brackets?: TaxBracket[],
       grossIncome: Number(i.annualRent) || 0,
       // Ο συντελεστής της χρήσης, όχι ναι ή όχι: το 2027 η κύρωση πιάνει μόνο
       // τους μήνες από τον Ιούλιο (δες `presumptiveDeductionRateForYear`).
-      presumptiveRate: presumptiveDeductionRateForYear(year, i.rentsPaidViaBank !== false),
+      presumptiveRate: presumptiveDeductionRateForYear(year, i.rentsPaidViaBank !== false, i.monthWeights),
     } satisfies StatementInput,
   })), brackets)
 

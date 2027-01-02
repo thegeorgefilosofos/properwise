@@ -404,14 +404,8 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
 
   if (loading) return <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: T.sp.lg }} />;
 
-  // Οι δύο κάρτες του ΕΝΦΙΑ φοράνε τη συνταγή της `.card` του globals.css, με
-  // τις ΙΔΙΕΣ μεταβλητές: ήταν οι τελευταίες δύο της εφαρμογής που κάθονταν
-  // επίπεδες σε οθόνη όπου κάθε άλλη κάρτα ανασηκώνεται.
-  const card: React.CSSProperties = {
-    background: 'var(--surface-raised)', border: '1px solid var(--border-raised)',
-    boxShadow: 'var(--highlight-inset), var(--elev-1)',
-    borderRadius: T.radius.card, padding: 20, marginBottom: 16,
-  };
+  // Ενότητες κάτω από λεπτή γραμμή, όπως όλη η εφαρμογή. Κουτί παίρνει μόνο ό,τι πατιέται.
+  const card: React.CSSProperties = { borderTop: '1px solid var(--hairline)', padding: '20px 0', marginBottom: 16 };
 
   return (
     <div style={{ fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
@@ -435,7 +429,7 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
           Το νούμερο δεν στέκει ποτέ γυμνό. Δίπλα του λέγεται από πού ήρθε και
           από κάτω τι σημαίνει αυτό. Ένας ιδιοκτήτης που δεν ξέρει αν κοιτάζει
           εκκαθαριστικό ή μοντέλο δεν μπορεί να αποφασίσει τίποτα με αυτό. */}
-      <div style={{ ...card, borderTop: '2px solid var(--accent)' }}>
+      <div style={card}>
         {inUse.source === 'none' ? (
           <div>
             <div style={{ ...TT.h2 }}>{N ? N.unknownTitle : 'Δεν ξέρουμε ακόμη τον ΕΝΦΙΑ σου'}</div>
@@ -461,16 +455,19 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
                 <div style={{ ...TT.label, color: 'var(--text-tertiary)', marginBottom: 8 }}>{N ? `ENFIA ${year}` : <>ΕΝΦΙΑ {year}</>}</div>
                 <div style={{ ...TT.display }}>{fe(inUse.annual)}</div>
               </div>
-              <span style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '4px 12px' }}>
+              <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)' }}>
                 {N ? N.source[inUse.source] ?? '' : SOURCE_LABEL[inUse.source]}
               </span>
             </div>
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 10 }}>
               {N ? N.yearTotal(fe(inUse.monthly)) : <>Σύνολο για τη χρονιά. Το ένα δωδέκατο είναι {fe(inUse.monthly)} τον μήνα, για να το βάζεις στην άκρη.</>}
             </div>
+            {/* Όταν το ποσό είναι το εκκαθαριστικό, η ετικέτα δίπλα του το λέει ήδη. */}
+            {!(inUse.source === 'declared' && now.declaredFrom !== 'property') && (
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
               {sourceNoteShown}
             </div>
+            )}
             {/* Η ΣΥΜΦΩΝΙΑ ΕΙΝΑΙ ΗΣΥΧΗ, Η ΔΙΑΦΟΡΑ ΕΧΕΙ ΠΛΑΙΣΙΟ. «Ίδιο ποσό» είναι
                 επιβεβαίωση: μία γραμμή με ✓ στο χρώμα του κειμένου, όχι πράσινο
                 ή μπλε. «Διαφέρει» θέλει ενέργεια και παίρνει πλαίσιο με τον
@@ -486,7 +483,7 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
               </div>
             )}
             {match && matchCopy && match.kind === 'differs' && (
-              <div data-enfia-match="differs" style={{ marginTop: 12, padding: '10px 14px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
+              <div data-enfia-match="differs" style={{ marginTop: 12, borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
                 <div style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)' }}>{matchCopy.title}</div>
                 <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 2 }}>{matchCopy.note}</div>
                 {activeRoute !== 'estimate' && (
@@ -634,7 +631,7 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
           </div>
 
           {insured && !(s.enfiaReductions || []).includes('insurance') && (
-            <div style={{ marginTop: T.sp.lg, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            <div style={{ marginTop: T.sp.lg, borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '12px 0', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
               <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', flex: 1, minWidth: 240 }}>
                 {N ? N.insuranceNote : ENFIA_INSURANCE_NOTE}
               </span>
