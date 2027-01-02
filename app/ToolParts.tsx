@@ -221,7 +221,7 @@ function ToolFigure({ label, value, variant = 'primary' }: {
 
 /** Η ετικέτα πάνω από ποσό: όπως το `.hc-cap` της αρχικής. */
 const FIG_LABEL: CSSProperties = {
-  display: 'block', marginBottom: 10, fontSize: 13, lineHeight: '16px', fontWeight: 500,
+  display: 'block', marginBottom: 10, fontSize: 'var(--fig-label, 13px)', lineHeight: '16px', fontWeight: 500,
   color: 'var(--text-tertiary)',
 };
 

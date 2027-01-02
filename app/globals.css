@@ -7389,10 +7389,11 @@ details.lp-faq-more[open] > div > details.lp-faq:first-child { border-top: none;
   .po-tool-hero > .po-tool-fig-primary { grid-column: 1 / -1; }
   .po-tool-stats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
-/* ΟΙ ΕΤΙΚΕΤΕΣ ΤΩΝ ΠΟΣΩΝ ΣΕ ΜΙΑ ΣΕΙΡΑ. Με αραίωση .12em το «Φόρος επί ενοικίου»
-   έσπαγε στα 360 δίπλα σε ετικέτα μίας σειράς. */
-@media (max-width: 480px) { .po-tool-grid3 { --fig-track: .05em; column-gap: 16px; } }
-@media (max-width: 340px) { .po-tool-grid3 { --fig-track: 0; column-gap: 12px; } }
+/* ΟΙ ΕΤΙΚΕΤΕΣ ΤΩΝ ΠΟΣΩΝ ΣΕ ΜΙΑ ΣΕΙΡΑ. Στα 13px το «Μακροχρόνια, καθαρά» θέλει 143,3 και η
+   στήλη στα 375 έχει 142: έσπαγε δίπλα στο «Βραχυχρόνια, καθαρά» που χωρούσε (02/01/2027). */
+@media (max-width: 480px) { .po-tool-grid3 { column-gap: 16px; } }
+@media (max-width: 379px) { .po-tool-grid3 { --fig-label: 12px; } }
+@media (max-width: 340px) { .po-tool-grid3 { column-gap: 12px; } }
 /* ΤΑ ΚΟΥΜΠΙΑ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΑΡΤΑ, ΑΠΟ ΑΚΡΗ ΣΕ ΑΚΡΗ ΣΤΟ ΚΙΝΗΤΟ (31/12/2026). Στα
    350 κάθονταν το ένα κάτω από το άλλο, με διαφορετικό πλάτος και κολλημένα
    δεξιά, κάτω από κάρτα που πιάνει όλη τη στήλη. Μισό και μισό όταν χωρούν τα
