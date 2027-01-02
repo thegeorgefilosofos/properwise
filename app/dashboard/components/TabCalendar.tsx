@@ -1,6 +1,6 @@
 'use client'
 import { navLabel } from '@/lib/nav/labels';
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useEffectEvent, useRef, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { createClient } from '@/lib/supabase/client'
 import * as stayStore from '@/lib/data/stays';
@@ -97,10 +97,12 @@ const LATER_OPEN_MAX = 8
 /** Τα παράγωγα που γράφονται αυτή τη στιγμή: ένα πάτημα, μία γραμμή. */
 const PERSISTING=new Set<string>()
 
-export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenTasks, focusDate, channelSlot }: {
+export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenTasks, focusDate, linkPhone = false, channelSlot }: {
   propertyId:string; userId:string;
   /** Η ημέρα που ζήτησε η αναζήτηση (⌘K): ο μήνας της ανοίγει με αυτήν επιλεγμένη. */
   focusDate?: string;
+  /** Ανοίγει κατευθείαν η συνδρομή στο κινητό (βήμα «Οι προθεσμίες στο κινητό σου»). */
+  linkPhone?: boolean;
   /** Πόσες εκκρεμότητες είναι ανοιχτές. Δείχνεται δίπλα στον σύνδεσμο, όχι ως σήμα. */
   openTasks?: number;
   /** Άνοιγμα των Εκκρεμοτήτων. Έφυγαν από την πλαϊνή μπάρα και ανοίγουν από εδώ. */
@@ -193,6 +195,8 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     }
     setShowSubscribe(true)
   }
+  const openFromHome = useEffectEvent(()=>{ void openSubscribe() })
+  useEffect(()=>{ if(!linkPhone) return; const t=setTimeout(()=>openFromHome(),0); return ()=>clearTimeout(t) },[linkPhone])
   useEffect(()=>{ if(!showMenu)return; positionMenu(); const h=(ev:MouseEvent)=>{ const t=ev.target as Node; if((menuRef.current?.contains(t))||(menuPopRef.current?.contains(t)))return; setShowMenu(false) }; const rp=()=>positionMenu(); document.addEventListener('mousedown',h); window.addEventListener('scroll',rp,true); window.addEventListener('resize',rp); return ()=>{document.removeEventListener('mousedown',h); window.removeEventListener('scroll',rp,true); window.removeEventListener('resize',rp)} },[showMenu])
 
   // Η ΤΟΠΙΚΗ ΕΙΔΟΠΟΙΗΣΗ ~10' ΠΡΙΝ ΑΠΟ ΚΑΘΕ ΡΑΝΤΕΒΟΥ ΔΕΝ ΖΕΙ ΠΙΑ ΕΔΩ (10/11/2026).

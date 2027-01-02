@@ -140,13 +140,15 @@ const TYPE_UNSURE_BELOW = 60;
 // λέξη μπαίνει ΜΕΣΑ στο `<label>`, οπότε ο αναγνώστης οθόνης την ακούει μαζί με
 // το όνομα του πεδίου· τα περιγράμματα δεν βάφονται.
 type Flag = 'missing' | 'invalid';
+/** Η φράση στη γλώσσα της εφαρμογής: ίδια στα ελληνικά, από το lib/i18n/en/app/scanWords.ts στα αγγλικά. */
+type Word = (el: string) => string;
 const FLAG: Record<Flag, { word: string; color: string }> = {
   missing: { word: 'λείπει', color: 'var(--warning)' },
   invalid: { word: 'άκυρο', color: 'var(--negative)' },
 };
 
-const FlagWord = ({ flag }: { flag: Flag }) => (
-  <span style={{ ...TT.caption, lineHeight: 1, color: FLAG[flag].color, letterSpacing: 0 }}>{FLAG[flag].word}</span>
+const FlagWord = ({ flag, w }: { flag: Flag; w: Word }) => (
+  <span style={{ ...TT.caption, lineHeight: 1, color: FLAG[flag].color, letterSpacing: 0 }}>{w(FLAG[flag].word)}</span>
 );
 
 /**
@@ -157,18 +159,19 @@ const FlagWord = ({ flag }: { flag: Flag }) => (
  * ένα φόντο και το δαχτυλίδι εστίασης. Το τοπικό `Field` που αντικαθιστά έγραφε
  * ωμό `<input>` με άλλο φόντο, γωνία 6, τρία ύψη και `outline: none`.
  */
-function ScanField({ f, doc, today, flag, hint, onChange, options }: {
-  f: DocField; doc: ScannedDoc; today: string; flag?: Flag; hint?: string;
-  onChange: (v: string) => void; options?: Choice[];
+function ScanField({ f, doc, flag, hint, onChange, options, w }: {
+  f: DocField; doc: ScannedDoc; flag?: Flag; hint?: string;
+  onChange: (v: string) => void; options: Choice[]; w: Word;
 }) {
+  const label = w(f.label);
   const info: ReactNode = flag || hint ? (
     <>
       {/* Υψος γραμμής 1: η λεζάντα των 11 με το δικό της 1,45 ψήλωνε τη γραμμή
           της ετικέτας και την ανέβαζε δύο εικονοστοιχεία πάνω από τη διπλανή.
           Το κενό είναι ΧΑΡΑΚΤΗΡΑΣ, όχι περιθώριο: με περιθώριο ο αναγνώστης
           οθόνης διάβαζε «Τύπος εγγράφουλείπει», μία λέξη. */}
-      {flag && <>{' '}<FlagWord flag={flag} /></>}
-      {hint && <LabelDot text={hint} />}
+      {flag && <>{' '}<FlagWord flag={flag} w={w} /></>}
+      {hint && <LabelDot text={w(hint)} />}
     </>
   ) : undefined;
   const value = fieldValue(doc, f);
@@ -177,22 +180,22 @@ function ScanField({ f, doc, today, flag, hint, onChange, options }: {
       // Χωρίς δικό του placeholder: το «Επιλογή…» του επιλογέα, μία διατύπωση
       // για την κενή τιμή σε λίστες και ημερομηνίες. Ο επιλογέας γραμμής λέει τι
       // ζητά, γιατί εκεί το κενό είναι ερώτηση που περιμένει απάντηση.
-      return <CustomSelect label={f.label} labelInfo={info} value={value}
-        placeholder={f.options === 'line' ? 'Διάλεξε γραμμή' : undefined}
-        onChange={onChange} options={options ?? fieldOptions(f, doc, today)} />;
+      return <CustomSelect label={label} labelInfo={info} value={value}
+        placeholder={f.options === 'line' ? w('Διάλεξε γραμμή') : undefined}
+        onChange={onChange} options={options} />;
     case 'date':
       // Το ημερολόγιο ονομάζεται από το `ariaLabel`, όχι από την ορατή ετικέτα:
       // η ένδειξη μπαίνει και εκεί, αλλιώς ο αναγνώστης οθόνης δεν θα την άκουγε.
-      return <DatePicker label={f.label} labelInfo={info} ariaLabel={flag ? `${f.label}, ${FLAG[flag].word}` : undefined}
+      return <DatePicker label={label} labelInfo={info} ariaLabel={flag ? `${label}, ${w(FLAG[flag].word)}` : undefined}
         value={value} onChange={onChange} />;
     case 'money':
     case 'number':
       // ΧΩΡΙΣ `min`: το NumberInput γράφει το κάτω όριο όταν αδειάζει το
       // πεδίο, οπότε η «Ημέρα πληρωμής» θα γινόταν 1 μόλις τη σβήσεις. Το όριο
       // το κόβει το σχήμα (withField) και το μηδέν σβήνει το κλειδί.
-      return <NumberInput label={f.label} labelInfo={info} value={value} onChange={onChange} suffix={f.suffix} max={f.max} />;
+      return <NumberInput label={label} labelInfo={info} value={value} onChange={onChange} suffix={f.suffix} max={f.max} />;
     default:
-      return <TextInput label={f.label} labelInfo={info} value={value} onChange={onChange}
+      return <TextInput label={label} labelInfo={info} value={value} onChange={onChange}
         mono={f.input === 'code'} inputMode={f.numeric ? 'numeric' : undefined} />;
   }
 }
@@ -227,6 +230,8 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
   // πεδία του εγγράφου ακολουθούν το ελληνικό χαρτί σε αυτή τη φάση.
   const W = useAppEn('expenses')?.scan;
   const S = useAppEn('shell');
+  const w: Word = W ? W.word : s => s;
+  const choices = (list: Choice[]): Choice[] => (W ? list.map(W.choice) : list);
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   // Το ref διαβάζεται ΜΕΣΑ σε useCallback, όχι στην απόδοση. Ο κανόνας
@@ -437,7 +442,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
   const invalid = v.invalid.filter(k => shown.has(k));
   const folder = archiveCat ?? (edited ? archiveCategoryFor(edited) : '');
   // Η ετικέτα όπως τη βλέπει ο χρήστης στη φόρμα, αλλιώς η γενική.
-  const label = (k: string) => fields.find(f => f.key === k)?.label || DOC_FIELD_LABELS[k] || k;
+  const label = (k: string) => w(fields.find(f => f.key === k)?.label || DOC_FIELD_LABELS[k] || k);
   // Η γραμμή του Ε9 ή του ΕΝΦΙΑ που δεν διαλέχτηκε λέει «λείπει» χωρίς να
   // κρατά την καταχώρηση: το «Κανένα από αυτά» είναι κι αυτό απάντηση.
   const flagOf = (k: string): Flag | undefined =>
@@ -458,17 +463,17 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
       // Η περίοδος είναι ένα πράγμα: μία γραμμή, όχι «από» και «έως».
       if (key === 'period_to' && edited.period_from) return [];
       if (key === 'period_from' && raw && edited.period_to) return [{ key, label: W ? W.period : 'Περίοδος', value: `${fd(raw)} ${W ? W.to : 'έως'} ${fd(edited.period_to)}` }];
-      if (!raw) return v.recommended.includes(key) && key !== 'provider_afm' ? [{ key, label: f.label, value: W ? W.notRead : 'Δεν διαβάστηκε', missing: true }] : [];
+      if (!raw) return v.recommended.includes(key) && key !== 'provider_afm' ? [{ key, label: w(f.label), value: W ? W.notRead : 'Δεν διαβάστηκε', missing: true }] : [];
       const value = f.input === 'money' ? fe(Number(raw)) : f.input === 'date' ? fd(raw)
-        : f.input === 'select' ? fieldOptions(f, edited, today).find(o => o.value === raw)?.label ?? raw
+        : f.input === 'select' ? w(fieldOptions(f, edited, today).find(o => o.value === raw)?.label ?? raw)
         : f.suffix ? `${raw.replace('.', ',')}\u00a0${f.suffix}` : raw;
-      return [{ key, label: f.label, value }];
+      return [{ key, label: w(f.label), value }];
     }),
     ...(edited.notes?.trim() ? [{ key: 'notes', label: W ? W.notes : 'Σημειώσεις', value: edited.notes.trim() }] : []),
   ];
   const canSave = v.blocking.length === 0 && !pending;
-  const reason = pending ? 'Απάντησε στην ερώτηση παραπάνω'
-    : v.blocking.length ? `${v.blocking.length > 1 ? 'Λείπουν' : 'Λείπει'}: ${v.blocking.map(label).join(', ')}`
+  const reason = pending ? w('Απάντησε στην ερώτηση παραπάνω')
+    : v.blocking.length ? `${W ? 'Missing' : v.blocking.length > 1 ? 'Λείπουν' : 'Λείπει'}: ${v.blocking.map(label).join(', ')}`
     : '';
 
   // Η ΚΑΤΑΧΩΡΗΣΗ. Όλη η εγγραφή (8 πίνακες + αρχειοθέτηση + συμφωνία) ζει στο
@@ -603,7 +608,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
     // ποιανού είναι, πότε λήγει και πού θα τη βρεις. Ολα σε μία αριστερή ακμή.
     const many = (properties?.length ?? 0) > 1 && !!targetName;
     const main = edited.amount || edited.monthly_rent || edited.premium || edited.property_amount;
-    const who = (edited.provider || edited.tenant_name || edited.title || kind?.short || '').trim();
+    const who = (edited.provider || edited.tenant_name || edited.title || w(kind?.short ?? '')).trim();
     const supplier = !!userId && (edited.doc_type === 'bill' || edited.doc_type === 'payment') && !!(edited.provider || '').trim();
     const facts: [string, string][] = [
       ...(many ? [[W ? W.property : 'Ακίνητο', targetName] as [string, string]] : []),
@@ -612,7 +617,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
     // ΟΙ ΠΡΟΟΡΙΣΜΟΙ ΣΕ ΜΙΑ ΕΥΘΕΙΑ (απόφαση ιδιοκτήτη, 01/01/2027): έπεφταν τρεις και ένας.
     // Η σειρά είναι της σημασίας, όπως τους γράφει η καταχώρηση: πρώτα αυτό που πληρώνεις.
     const folder = navLabel('documents');
-    const places = savedInfo.map(t => (t === folder && savedInfo.length > 1 ? folder.split(' ')[0] : t));
+    const places = savedInfo.map(t => (t === folder && !W && savedInfo.length > 1 ? folder.split(' ')[0] : t));
     const bulk = offersBulk(kind?.value, file, sniffOutcome) && onBulkImport;
     const next = bulk ? { label: W ? W.bulkAll : 'Καταχώρησε όλα', go: () => bulk(file) }
       : kind?.value === 'e2' && onOpenAccounting ? { label: W && S ? W.openIn(S.nav.accounting) : `Στη ${navLabel('accounting')}`, go: onOpenAccounting }
@@ -626,7 +631,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
         {main ? <p className="scan-done-sum">{fe(main)}{!edited.amount && edited.monthly_rent ? (W ? W.perMonth : '/μήνα') : ''}</p> : null}
         <p className={main ? 'scan-done-who' : 'scan-done-sum'}>{who}</p>
         {/* ΧΩΡΙΣ «ΟΛΑ ΚΑΛΑ» ΠΑΝΩ ΑΠΟ ΜΙΣΟ ΑΠΟΤΕΛΕΣΜΑ: ό,τι απέτυχε λέγεται με το όνομά του. */}
-        {failedInfo.length > 0 && <div style={{ marginTop: T.sp.lg }}><InfoBanner tone="warning">{failedNotice(failedInfo)}</InfoBanner></div>}
+        {failedInfo.length > 0 && <div style={{ marginTop: T.sp.lg }}><InfoBanner tone="warning">{W ? W.failed(failedInfo) : failedNotice(failedInfo)}</InfoBanner></div>}
         <dl className="scan-read">
           {facts.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}
           {/* Ο ΠΑΡΟΧΟΣ ΣΤΙΣ ΕΠΑΦΕΣ: μία γραμμή με την ενέργειά της. Οποιος δεν το θέλει, το προσπερνά. */}
@@ -642,7 +647,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
           )}
           <div data-places={places.length > 1 || undefined}>
             <dt>{W ? W.savedIn : 'Το βρίσκεις'}</dt>
-            {places.map(t => <dd key={t}>{t}</dd>)}
+            {places.map(t => <dd key={t}>{w(t)}</dd>)}
           </div>
         </dl>
         {(contactState === 'error' || contactState === 'dpa') && (
@@ -667,17 +672,17 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
     const importTarget = targetId || propertyId;
     return (
       <div style={{ fontFamily: T.font.sans, color: 'var(--text-primary)', display: 'grid', gap: T.sp.lg }}>
-        <div><LinkBtn tone="quiet" onClick={() => { setImporting(false); setImported(0); setImportDirty(false); }}>Πίσω στις επιλογές</LinkBtn></div>
+        <div><LinkBtn tone="quiet" onClick={() => { setImporting(false); setImported(0); setImportDirty(false); }}>{w('Πίσω στις επιλογές')}</LinkBtn></div>
         {(properties?.length ?? 0) > 1 && imported === 0 && (
-          <CustomSelect label="Στο ακίνητο" value={importTarget} onChange={id => setTargetId(id)}
+          <CustomSelect label={w('Στο ακίνητο')} value={importTarget} onChange={id => setTargetId(id)}
             options={(properties || []).map(p => ({ value: p.id, label: p.name, ...(p.address ? { description: p.address } : {}) }))} />
         )}
         {imported > 0 ? (
           // ΟΘΟΝΗ ΕΠΙΤΥΧΙΑΣ = ΚΕΝΤΡΟ, όπως η επιτυχία της σάρωσης λίγο πιο πάνω στο ίδιο αρχείο.
           <div role="status" style={{ display: 'grid', gap: T.sp.md, justifyItems: 'center', textAlign: 'center' }}>
-            <div style={{ ...TT.h2 }}>{imported === 1 ? 'Καταχωρήθηκε 1 δαπάνη' : `Καταχωρήθηκαν ${imported} δαπάνες`}</div>
-            <div style={{ ...TT.bodySm }}>Τις βλέπεις στις Δαπάνες και στον Προϋπολογισμό, στον μήνα της ημερομηνίας τους.</div>
-            <Btn variant="secondary" onClick={() => setImported(0)}>Εισαγωγή άλλου αρχείου</Btn>
+            <div style={{ ...TT.h2 }}>{w(imported === 1 ? 'Καταχωρήθηκε 1 δαπάνη' : `Καταχωρήθηκαν ${imported} δαπάνες`)}</div>
+            <div style={{ ...TT.bodySm }}>{w('Τις βλέπεις στις Δαπάνες και στον Προϋπολογισμό, στον μήνα της ημερομηνίας τους.')}</div>
+            <Btn variant="secondary" onClick={() => setImported(0)}>{w('Εισαγωγή άλλου αρχείου')}</Btn>
           </div>
         ) : (
           <BudgetImport propertyId={importTarget} userId={userId} onImported={n => setImported(n)} onDirtyChange={setImportDirty} autoPick />
@@ -842,7 +847,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
     if (invalid.length) {
       const said = [...new Set(invalid.map(k => INVALID_SAY[k]).filter(Boolean))];
       const many = said.length > 1;
-      return { tone: 'negative', body: `${said.join(' ')} ${many ? 'Διόρθωσέ τα ή άφησέ τα κενά· δεν θα αποθηκευτούν.' : 'Διόρθωσέ το ή άφησέ το κενό· δεν θα αποθηκευτεί.'}` };
+      return { tone: 'negative', body: `${said.map(w).join(' ')} ${w(many ? 'Διόρθωσέ τα ή άφησέ τα κενά· δεν θα αποθηκευτούν.' : 'Διόρθωσέ το ή άφησέ το κενό· δεν θα αποθηκευτεί.')}` };
     }
     if (error && W) {
       // Στα αγγλικά: ίδιο σφάλμα, ίδιες συμβουλές. Το κείμενο του ορίου σαρώσεων
@@ -873,7 +878,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
     if (!typeTouched && edited?.confidence != null && edited.confidence < TYPE_UNSURE_BELOW) {
       return { tone: 'warning', body: W ? W.unsure : 'Η σάρωση δεν είναι σίγουρη για τον τύπο. Έλεγξέ τον.' };
     }
-    if (form?.info) return { tone: 'info', body: form.info };
+    if (form?.info) return { tone: 'info', body: w(form.info) };
     return null;
   })();
 
@@ -882,8 +887,8 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
   const amountKey = kind?.amountKey;
   const amountVal = amountKey && edited ? edited[amountKey] : undefined;
   const amountText = typeof amountVal === 'number' && amountVal > 0
-    ? `${fe(amountVal)}${amountKey === 'monthly_rent' ? '/μήνα' : ''}` : '';
-  const shortName = kind ? `${kind.short}${kind.doc_type === 'tax' && edited?.tax_year ? ` ${edited.tax_year}` : ''}` : 'Διάλεξε τύπο';
+    ? `${fe(amountVal)}${amountKey === 'monthly_rent' ? w('/μήνα') : ''}` : '';
+  const shortName = kind ? `${w(kind.short)}${kind.doc_type === 'tax' && edited?.tax_year ? ` ${edited.tax_year}` : ''}` : w('Διάλεξε τύπο');
 
   const fileThumb = (
     <a href={fileUrl || undefined} target="_blank" rel="noopener noreferrer" aria-label={W ? W.openDoc : 'Άνοιγμα εγγράφου'}
@@ -944,7 +949,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
             <>
               <div role="status" style={{ ...TT.bodySm, display: 'flex', alignItems: 'center', gap: T.sp.md, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '12px 16px' }}>
                 <span aria-hidden="true" className="live-dot" style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--accent)', flexShrink: 0 }} />
-                Διαβάζω το έγγραφο…
+                {w('Διαβάζω το έγγραφο…')}
               </div>
               <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', gap: T.sp.md }}>
                 {[96, 64, 120].map(w => (
@@ -966,17 +971,17 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                   είναι επιλογή, κλειστή εξ ορισμού. Η κανονική φόρμα μένει από
                   κάτω, για όποιον θέλει μόνο το ένα ακίνητο. */}
               {offersBulk(kind?.value, file, sniffOutcome) && onBulkImport && (
-                <section aria-label="Μαζική καταχώρηση" style={{ display: 'flex', flexDirection: 'column', gap: T.sp.md, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.card, padding: '16px 18px' }}>
+                <section aria-label={w('Μαζική καταχώρηση')} style={{ display: 'flex', flexDirection: 'column', gap: T.sp.md, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.card, padding: '16px 18px' }}>
                   <div>
-                    <div style={{ fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>{bulkOfferTitle(edited.lines?.length ?? 0, SCAN_MAX_LINES)}</div>
-                    <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>Η μαζική καταχώρηση τα παίρνει όλα από το ίδιο αρχείο. Όσα έχεις ήδη τα ψάχνουμε με τον ΑΤΑΚ ή τη διεύθυνση και πριν γραφτεί κάτι τα βλέπεις σε λίστα.</div>
+                    <div style={{ fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>{w(bulkOfferTitle(edited.lines?.length ?? 0, SCAN_MAX_LINES))}</div>
+                    <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>{w('Η μαζική καταχώρηση τα παίρνει όλα από το ίδιο αρχείο. Όσα έχεις ήδη τα ψάχνουμε με τον ΑΤΑΚ ή τη διεύθυνση και πριν γραφτεί κάτι τα βλέπεις σε λίστα.')}</div>
                   </div>
                   {file && targetId && (
-                    <Toggle on={keepCopy} onChange={v => { setKeepCopy(v); setKeepFailed(false); }} label="Κράτα αντίγραφο στον Φάκελο" />
+                    <Toggle on={keepCopy} onChange={v => { setKeepCopy(v); setKeepFailed(false); }} label={w('Κράτα αντίγραφο στον Φάκελο')} />
                   )}
-                  {keepFailed && <InfoBanner tone="warning">Το αντίγραφο δεν αποθηκεύτηκε. Δοκίμασε ξανά ή κλείσε τον διακόπτη.</InfoBanner>}
+                  {keepFailed && <InfoBanner tone="warning">{w('Το αντίγραφο δεν αποθηκεύτηκε. Δοκίμασε ξανά ή κλείσε τον διακόπτη.')}</InfoBanner>}
                   <div>
-                    <Btn variant="primary" onClick={() => { void handToBulk(); }} disabled={handing}>{handing ? 'Αποθήκευση…' : bulkOfferAction(edited.lines?.length ?? 0)}</Btn>
+                    <Btn variant="primary" onClick={() => { void handToBulk(); }} disabled={handing}>{w(handing ? 'Αποθήκευση…' : bulkOfferAction(edited.lines?.length ?? 0))}</Btn>
                   </div>
                 </section>
               )}
@@ -984,7 +989,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
               {/* ── Α. Τι είναι και πού μπαίνει ── */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: T.sp.md }}>
                 {(properties?.length ?? 0) > 1 && (
-                  <CustomSelect label="Ακίνητο" value={targetId}
+                  <CustomSelect label={w('Ακίνητο')} value={targetId}
                     onChange={id => {
                       setTargetId(id);
                       // ΟΙ ΕΡΩΤΗΣΕΙΣ ΑΦΟΡΟΥΣΑΝ ΤΟ ΑΛΛΟ ΑΚΙΝΗΤΟ. Η ερώτηση συμφωνίας
@@ -1009,13 +1014,13 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                 {!readOnly && (() => {
                   const typeField = (
                     <div data-scan-field="kind" style={{ minWidth: 0 }}>
-                      <CustomSelect label="Τύπος εγγράφου" value={kind?.value ?? ''} placeholder="Διάλεξε τύπο"
-                        labelInfo={v.blocking.includes('kind') ? <>{' '}<FlagWord flag="missing" /></> : undefined}
+                      <CustomSelect label={w('Τύπος εγγράφου')} value={kind?.value ?? ''} placeholder={w('Διάλεξε τύπο')}
+                        labelInfo={v.blocking.includes('kind') ? <>{' '}<FlagWord flag="missing" w={w} /></> : undefined}
                         onChange={val => {
                           setTypeTouched(true); setArchiveCat(null);
                           setEdited(p => (p ? withPropertyLine(applyKind(p, val), propertyAtak) : p));
                         }}
-                        options={KIND_OPTIONS} />
+                        options={choices(KIND_OPTIONS)} />
                     </div>
                   );
                   if (!kind) return typeField;
@@ -1025,8 +1030,8 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                       <div style={{ minWidth: 0 }}>
                         {/* Ο φάκελος στην ετικέτα, το ράφι στο κουμπί: η διαδρομή
                             ολόκληρη κοβόταν στο τηλέφωνο («Συμβόλαια › Μισθωτήριο ή σ…»). */}
-                        <CustomSelect label="Φάκελος" value={folder} onChange={setArchiveCat} options={shelfChoices()}
-                          labelInfo={folder ? <span style={{ color: 'var(--text-tertiary)' }}>{' · '}{folderLabel(shelfFolder(folder))}</span> : undefined} />
+                        <CustomSelect label={w('Φάκελος')} value={folder} onChange={setArchiveCat} options={choices(shelfChoices())}
+                          labelInfo={folder ? <span style={{ color: 'var(--text-tertiary)' }}>{' · '}{w(folderLabel(shelfFolder(folder)))}</span> : undefined} />
                       </div>
                     </div>
                   );
@@ -1041,13 +1046,13 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                         «Θα ενημερωθούν: Λογαριασμοί · Δαπάνες · Ημερολόγιο · …» ήταν
                         λίστα για το σύστημα. Μένει ο πρώτος προορισμός και πόσοι ακόμη. */}
                     <div aria-live="polite" style={{ ...TT.caption }}>
-                      <Dots>Καταχώρηση σε: <span style={{ color: 'var(--text-secondary)' }}>{targets[0]}{targets.length > 1 && ` και ${targets.length - 1} ακόμη`}</span>
-                      {targets.length > 1 && <>{' · '}<LinkBtn tone="quiet" expanded={targetsOpen} controls={targetsId} onClick={() => setTargetsOpen(o => !o)}>Λεπτομέρειες</LinkBtn></>}</Dots>
+                      <Dots>{w('Καταχώρηση σε:')} <span style={{ color: 'var(--text-secondary)' }}>{w(targets[0])}{targets.length > 1 && (W ? ` and ${targets.length - 1} more` : ` και ${targets.length - 1} ακόμη`)}</span>
+                      {targets.length > 1 && <>{' · '}<LinkBtn tone="quiet" expanded={targetsOpen} controls={targetsId} onClick={() => setTargetsOpen(o => !o)}>{w('Λεπτομέρειες')}</LinkBtn></>}</Dots>
                     </div>
                     {targets.length > 1 && targetsOpen && (
                       <div id={targetsId} style={{ ...TT.caption, color: 'var(--text-secondary)' }}>
                         {targets.map((t, i) => (
-                          <Fragment key={t}>{i > 0 && '\u00a0· '}<span style={{ whiteSpace: 'nowrap' }}>{t}</span></Fragment>
+                          <Fragment key={t}>{i > 0 && '\u00a0· '}<span style={{ whiteSpace: 'nowrap' }}>{w(t)}</span></Fragment>
                         ))}
                       </div>
                     )}
@@ -1060,8 +1065,8 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
 
               {/* ── Β. Τα πεδία του τύπου ── */}
               {readOnly && (
-                <section aria-label={kind?.label}>
-                  <h3 className="scan-read-h">{kind?.label}</h3>
+                <section aria-label={w(kind?.label ?? '')}>
+                  <h3 className="scan-read-h">{w(kind?.label ?? '')}</h3>
                   <dl className="scan-read">
                     {readRows.map(x => (
                       <div key={x.key} data-main={x.key === 'amount' ? '' : undefined}>
@@ -1081,16 +1086,16 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                       το «ΧΡΕΩΣΗ» αιωρούνταν ανάμεσα σε σειρές αντί να ανοίγει ενότητα. */}
                   {form.groups.map((g, gi) => (
                     <div key={gi} style={{ display: 'flex', flexDirection: 'column', gap: T.sp.md, ...(gi > 0 && g.title ? { marginTop: T.sp.xxl - T.sp.lg } : {}) }}>
-                      {g.title && <h3 style={{ ...TT.label, margin: 0 }}>{g.title}</h3>}
+                      {g.title && <h3 style={{ ...TT.label, margin: 0 }}>{w(g.title)}</h3>}
                       {g.rows.map((row, ri) => {
                         const cells = row.map(f => {
                           const k = String(f.key);
                           // Ο επιλογέας γραμμής Ε9/ΕΝΦΙΑ έχει και «κανένα»: το ακίνητο μπορεί να μην είναι στη λίστα.
-                          const options = f.options === 'line' ? [...fieldOptions(f, edited, today), LINE_NONE] : undefined;
+                          const options = choices(f.options === 'line' ? [...fieldOptions(f, edited, today), LINE_NONE] : fieldOptions(f, edited, today));
                           return (
                             <div key={k} data-scan-field={k} style={{ minWidth: 0 }}>
-                              <ScanField f={f} doc={edited} today={today} flag={flagOf(k)} options={options}
-                                hint={f.hint} onChange={val => setF(f, val)} />
+                              <ScanField f={f} doc={edited} flag={flagOf(k)} options={options}
+                                hint={f.hint} onChange={val => setF(f, val)} w={w} />
                             </div>
                           );
                         });
@@ -1104,16 +1109,16 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                         return paper ? (
                           <div key={ri} style={{ display: 'flex', flexDirection: 'column', gap: T.sp.xs }}>
                             {line}
-                            <div style={{ ...TT.caption }}>Στο χαρτί: {edited.period}</div>
+                            <div style={{ ...TT.caption }}>{W ? 'On paper' : 'Στο χαρτί'}: {edited.period}</div>
                           </div>
                         ) : <Fragment key={ri}>{line}</Fragment>;
                       })}
                     </div>
                   ))}
-                  {form.note && <div style={{ ...TT.caption, marginTop: -T.sp.sm }}>{form.note}</div>}
+                  {form.note && <div style={{ ...TT.caption, marginTop: -T.sp.sm }}>{w(form.note)}</div>}
 
                   {/* ── Γ. Σημειώσεις ── */}
-                  <Textarea dictation label="Σημειώσεις" autoGrow rows={2} placeholder="Ό,τι άλλο γράφει το έγγραφο"
+                  <Textarea dictation label={w('Σημειώσεις')} autoGrow rows={2} placeholder={w('Ό,τι άλλο γράφει το έγγραφο')}
                     value={edited.notes || ''} onChange={val => setEdited(p => (p ? { ...p, notes: val } : p))} />
 
                   {/* ── Δ. Δικά σου πεδία: γράφονται στη σημείωση του Φακέλου ως «Όνομα: Τιμή» ── */}
@@ -1122,14 +1127,14 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                       {(edited.custom || []).map((c, i) => (
                         <div key={i} className="scan-custom">
                           <div style={{ gridArea: 'name', minWidth: 0 }}>
-                            <TextInput id={`${uid}-cf-${i}`} ariaLabel="Όνομα πεδίου" placeholder="π.χ. αριθμός πρωτοκόλλου" value={c.label}
+                            <TextInput id={`${uid}-cf-${i}`} ariaLabel={w('Όνομα πεδίου')} placeholder={w('π.χ. αριθμός πρωτοκόλλου')} value={c.label}
                               onChange={val => setEdited(p => { if (!p) return p; const cs = [...(p.custom || [])]; cs[i] = { ...cs[i], label: val }; return { ...p, custom: cs }; })} />
                           </div>
                           <div style={{ gridArea: 'value', minWidth: 0 }}>
-                            <TextInput ariaLabel="Τιμή" value={c.value}
+                            <TextInput ariaLabel={w('Τιμή')} value={c.value}
                               onChange={val => setEdited(p => { if (!p) return p; const cs = [...(p.custom || [])]; cs[i] = { ...cs[i], value: val }; return { ...p, custom: cs }; })} />
                           </div>
-                          <IconBtn label="Αφαίρεση πεδίου" title="Αφαίρεση πεδίου" style={{ gridArea: 'rm' }}
+                          <IconBtn label={w('Αφαίρεση πεδίου')} title={w('Αφαίρεση πεδίου')} style={{ gridArea: 'rm' }}
                             onClick={() => setEdited(p => (p ? { ...p, custom: (p.custom || []).filter((_, j) => j !== i) } : p))}>
                             <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                           </IconBtn>
@@ -1143,7 +1148,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                       setEdited(p => (p ? { ...p, custom: [...(p.custom || []), { label: '', value: '' }] } : p));
                     }}>
                       <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-                      Πρόσθεσε πεδίο
+                      {w('Πρόσθεσε πεδίο')}
                     </Btn>
                   </div>
                 </div>
@@ -1166,15 +1171,15 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                 <div ref={cardRef} style={{ scrollMarginBottom: 120 }}>
                   {duplicate && (
                     <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '14px 16px' }}>
-                      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 700, marginBottom: 6 }}>Μήπως το έχεις ήδη καταχωρήσει;</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 12 }}>{duplicate}</div>
+                      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 700, marginBottom: 6 }}>{w('Μήπως το έχεις ήδη καταχωρήσει;')}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 12 }}>{w(duplicate)}</div>
                       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                         {/* size="lg" γιατί και τα δύο ήταν καρφωμένα στο T.h.lg. */}
                         <Btn variant="primary" size="lg" onClick={() => save(withAnswer(answers, 'duplicate'))} disabled={saving}>
-                          Καταχώρηση ούτως ή άλλως
+                          {w('Καταχώρηση ούτως ή άλλως')}
                         </Btn>
                         <Btn variant="secondary" size="lg" onClick={() => { setDuplicate(''); setStep('upload'); }}>
-                          Ακύρωση
+                          {w('Ακύρωση')}
                         </Btn>
                       </div>
                     </div>
@@ -1182,24 +1187,24 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
 
                   {ask && (
                     <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)', borderRadius: T.radius.card, padding: '14px 16px' }}>
-                      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 700, marginBottom: 4 }}>{ask.question}</div>
+                      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 700, marginBottom: 4 }}>{w(ask.question)}</div>
                       <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 12 }}>
-                        {ask.note}
+                        {w(ask.note)}
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {ask.options.map(o => (
                           <button key={o.id} onClick={() => save(withAnswer(answers, ask, o.id))} disabled={saving}
                             style={{ textAlign: 'left', background: 'var(--bg-base)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: '10px 14px', cursor: saving ? 'default' : 'pointer', fontFamily: T.font.sans }}>
-                            <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)' }}>{o.label}</div>
+                            <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)' }}>{w(o.label)}</div>
                             {o.reasons.length > 0 && (
-                              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.45 }}>{o.reasons.join(' · ')}</div>
+                              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.45 }}>{o.reasons.map(w).join(' · ')}</div>
                             )}
                           </button>
                         ))}
                         <button onClick={() => save(withAnswer(answers, ask, null))} disabled={saving}
                           style={{ textAlign: 'left', background: 'transparent', border: '1px dashed var(--border-default)', borderRadius: T.radius.inner, padding: '10px 14px', cursor: saving ? 'default' : 'pointer', fontFamily: T.font.sans }}>
-                          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-secondary)' }}>{ask.none.label}</div>
-                          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4 }}>{ask.none.hint}</div>
+                          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-secondary)' }}>{w(ask.none.label)}</div>
+                          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4 }}>{w(ask.none.hint)}</div>
                         </button>
                       </div>
                     </div>

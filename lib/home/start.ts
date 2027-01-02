@@ -129,6 +129,17 @@ export function startSteps(sig: StartSignals): StartStep[] {
       cta: 'Προσθήκη',
     },
     ...(rented ? [tenantStep] : []),
+    // ΠΡΙΝ ΑΠΟ ΤΑ ΒΑΣΙΚΑ (02/01/2027): είναι δύο πατήματα και είναι ο μόνος τρόπος να
+    // θυμίσει η εφαρμογή μια προθεσμία σε όποιον δεν την ανοίγει κάθε μέρα.
+    {
+      key: 'deadlines',
+      title: 'Οι προθεσμίες στο κινητό σου',
+      hint: 'Σύνδεσε το Ημερολόγιο μία φορά με Google ή Apple.',
+      done: sig.calendarLinked,
+      // Κατευθείαν στο παράθυρο της συνδρομής, όχι στην καρτέλα: εκεί ήταν πίσω από «⋯».
+      nav: 'calendar-link',
+      cta: 'Σύνδεση',
+    },
     {
       key: 'basics',
       title: 'Τα βασικά του ακινήτου',
@@ -148,14 +159,6 @@ export function startSteps(sig: StartSignals): StartStep[] {
       cta: 'Σάρωση',
       agendaKey: 'setup:expense',
     }]),
-    {
-      key: 'deadlines',
-      title: 'Οι προθεσμίες στο κινητό σου',
-      hint: 'Σύνδεσε το Ημερολόγιο μία φορά με Google ή Apple.',
-      done: sig.calendarLinked,
-      nav: 'calendar',
-      cta: 'Σύνδεση',
-    },
   ];
 }
 

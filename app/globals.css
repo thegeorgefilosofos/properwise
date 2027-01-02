@@ -1228,6 +1228,7 @@ body {
 /* Απόδοση: οι κλειστές ενότητες είναι μία λίστα γραμμών, χωρίς κενό ανάμεσα. */
 .roi-root { display: flex; flex-direction: column; }
 .app-content .sec-card > .sec-hdr:first-child { border-bottom: 0 !important; padding-bottom: 0 !important; margin-bottom: 12px !important; }
+.sec-card.cl-year { padding-top: 16px; }
 .app-content .sec-card > .sec-hdr:first-child h2 { font-size: var(--fs-md) !important; color: var(--text-primary) !important; }
 
 /* ΤΟ ΗΣΥΧΟ ΣΗΜΑ «N ΝΕΑ» (NewsChip). Πιλούλα στον τόνο, χωρίς περίγραμμα: δεν
@@ -2781,6 +2782,16 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
 .inv-bar-name { display: flex; align-items: baseline; gap: var(--ds-s1); min-width: 0; }
 .inv-bar { grid-column: 1 / -1; }
 .inv-items { display: flex; flex-direction: column; gap: var(--ds-s2); }
+.inv-grid { --ds-col-object: 300px; column-gap: 32px; row-gap: 0; }
+.inv-card { display: flex; flex-direction: column; gap: 8px; flex: 1; padding: 16px 0; }
+.card > div + .inv-card { padding-top: 12px; }
+.inv-card-top { display: flex; align-items: flex-start; gap: 8px; }
+.inv-card-top > p { line-height: 24px !important; }
+.inv-card-id { flex: 1; min-width: 0; }
+.inv-card-meta { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-tertiary); text-wrap: pretty; }
+.inv-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: auto; font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.inv-card-foot > :first-child { margin-right: auto; }
+.inv-card-foot .po-box { padding-left: 0 !important; }
 /* Η κάρτα αντικειμένου είναι ΕΝΑ αντικείμενο που πατιέται: hairline, χωρίς σκιά. */
 .ds-paper .ds-objects > .card { border: var(--ds-hair); border-radius: var(--ds-r-object); box-shadow: none; margin: 0; }
 /* Φάκελος ακινήτου: οι μήνες ως γραμμές λίστας κάτω από τον κανόνα, χωρίς κάρτα·
@@ -3194,8 +3205,12 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
 @media (max-width: 640px) { .last-full > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .tile-row { display: grid; gap: 10px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .tile-row > :last-child:nth-child(5n + 1) { grid-column: 1 / -1; }
+/* ΤΕΣΣΕΡΑ ΠΛΑΚΙΔΙΑ: τέσσερα ή δύο και δύο, ποτέ τρία και ένα (02/01/2027). */
+.tile-row[data-four] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tile-row[data-four] > :last-child { grid-column: auto !important; }
+@media (max-width: 900px) { .tile-row[data-four] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1100px) {
-  .tile-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile-row:not([data-four]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tile-row > :last-child:nth-child(5n + 1) { grid-column: auto; }
   .tile-row > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
 }
@@ -5024,7 +5039,7 @@ body { hyphens: none; }
 .yr-attn-text { min-width: 0; }
 @media (hover: hover) { .yr-attn:hover .yr-attn-text { text-decoration: underline; text-underline-offset: 3px; } }
 .yr-compact-disc > .po-row-btn, .yr-compact-disc > .po-disc-h > .po-row-btn { min-height: 44px; font-size: var(--fs-base); font-weight: 400; color: var(--text-secondary); }
-.yr-compact-row { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.yr-compact-row { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding-block: 8px; line-height: 1.4; }
 .yr-compact-done { display: flex; min-height: 44px; margin: 0; font-size: var(--fs-base); color: var(--text-secondary); }
 .yr-compact-disc > .po-disclosure-body { padding-bottom: 8px; }
 .yr-group { margin: 8px 0 0; font-size: var(--fs-xs); font-weight: 500; color: var(--text-tertiary); }
@@ -12187,6 +12202,7 @@ main :is(td, th, dt, figcaption, label, h1, h2, h3, h4) { text-wrap: balance; }
 .oh-h { margin: 0; font-size: var(--ds-fs-head); font-weight: 600; line-height: 1.4; color: var(--text-primary); }
 .oh-actions { display: flex; align-items: center; gap: var(--ds-s1); flex: none; }
 .oh-cells { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: var(--ds-hair); }
+.oh-cells { border-bottom: var(--ds-hair); }
 .oh-cells[data-one] { grid-template-columns: minmax(0, 1fr); }
 .oh-cell { min-width: 0; }
 .oh-cell + .oh-cell { border-left: var(--ds-hair); }
@@ -12225,7 +12241,10 @@ button.oh-hit:hover .oh-chev { color: var(--text-primary); }
 .oh-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--positive); }
 /* Ο μετρητής ξεκινά με δική του γραμμή-χάρακα: αυτή κλείνει τα κελιά από πάνω,
    ώστε να μη στέκονται δύο γραμμές η μία κάτω από την άλλη. */
-.oh-acct { display: flex; align-items: center; gap: var(--ds-s3); padding: 0 0 var(--ds-s2); border-bottom: var(--ds-hair); }
+.oh-acct { display: flex; align-items: center; gap: var(--ds-s3); margin-bottom: var(--ds-s4); padding: var(--ds-s2) 0; border-block: var(--ds-hair); }
+.oh-acct .yr-compact > * { border: 0 !important; }
+.ov-root.ds-money .oh-acct .yr-compact:not([role="dialog"] *)::before { content: none !important; }
+.ov-root.ds-money .oh-acct .yr-compact:not([role="dialog"] *) { padding-top: 0 !important; }
 .oh-acct-meter { flex: 1 1 auto; min-width: 0; }
 .oh-acct-meter > * { margin: 0; }
 .oh-send { flex: none; }

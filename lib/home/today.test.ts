@@ -3,7 +3,7 @@
 // «ΣΗΜΕΡΑ» ΣΤΗΝ ΚΟΡΥΦΗ ΤΗΣ ΕΠΙΣΚΟΠΗΣΗΣ: ποιες ενέργειες ανεβαίνουν, με ποια
 // σειρά, ως τρεις. Καμία ενέργεια χωρίς πραγματική κατάσταση από πίσω, καμία
 // γραμμή δύο φορές και κανένα καθαρό μήνα που δεν στηρίζεται σε έσοδα.
-import { todayActions, monthNet, TODAY_MAX, TODAY_HORIZON_DAYS, type TodayAction, type MonthNetInput } from './today';
+import { todayActions, nextAhead, monthNet, TODAY_MAX, TODAY_HORIZON_DAYS, type TodayAction, type MonthNetInput } from './today';
 import type { AgendaItem } from './agenda';
 import type { RentTap } from './rentTap';
 import type { CashLine } from './cash';
@@ -165,6 +165,12 @@ ok('μήνας χωρίς καμία κίνηση: κανένα καθαρό, ό
 ok('βραχυχρόνιο χωρίς ιστορικό: μόνο εκροές, κανένα καθαρό',
   monthNet(MN({ shortTerm: true, stays: [], ledger: [{ key: 'b', billId: 'b', expenseId: null, date: '2026-12-10', due: '2026-12-20', title: 'ΔΕΗ', amount: 40, paid: false, category: 'electricity', group: null, recurring: false, vendor: null }] })) === null);
 ok('χωρίς σωστή ημερομηνία: κανένα καθαρό', monthNet(MN({ today: 'x' })) === null);
+
+{
+  const row = (key: string, daysLeft: number | null, origin = 'tax') => ({ key, title: key, origin, daysLeft, due: null }) as unknown as AgendaItem;
+  ok('επόμενη προθεσμία: η πιο κοντινή, χωρίς βήματα ρύθμισης', nextAhead([row('b', 60), row('s', 1, 'setup'), row('a', 27), row('n', null)])?.key === 'a');
+  ok('επόμενη προθεσμία: τίποτα πέρα από τις 90 ημέρες ή πίσω', nextAhead([row('far', 91), row('old', -3)]) === null);
+}
 
 console.log(`today: ${pass} ✓, ${fail} ✗`);
 process.exit(fail ? 1 : 0);

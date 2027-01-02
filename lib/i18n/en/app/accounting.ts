@@ -564,7 +564,7 @@ export const ACCOUNTING_EN = {
     rentGroup: (n: number) => `${f.fn(n)} properties with months not collected`,
     yours: 'Tax year',
     ring: (done: number, total: number) => `${f.fn(done)} of ${f.fn(total)} ready`,
-    yourYear: (headline: string) => `Tax year: ${headline}`,
+    yourYear: (headline: string, year?: number) => `Tax year${year ? ` ${year}` : ''}: ${headline}`,
     more: (n: number) => `${f.fn(n)} more`,
     /** Τα βήματα άλλων ακινήτων, μαζεμένα σε μία γραμμή στην αρχική. */
     othersNeed: (n: number) => n === 1 ? '1 property needs attention' : `${f.fn(n)} properties need attention`,

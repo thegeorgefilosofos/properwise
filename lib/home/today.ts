@@ -32,7 +32,7 @@ export type TodayAction =
   /** Οι ληξιπρόθεσμες δόσεις, ως μία γραμμή: ανοίγει το παράθυρο της είσπραξης. */
   | { kind: 'rent-late'; key: 'rent:late'; count: number; total: number; daysLate: number; since: string | null }
   /** Γραμμή της ατζέντας: «Πληρώθηκε»/«Έγινε» ή η καρτέλα όπου γίνεται. */
-  | { kind: 'agenda'; key: string; item: AgendaItem };
+  | { kind: 'agenda'; key: string; item: AgendaItem; ahead?: boolean };
 
 export interface TodayInput {
   /** Σήμερα, Αθήνα, «YYYY-MM-DD». */
@@ -46,6 +46,20 @@ export interface TodayInput {
   doneable: (key: string) => boolean;
   horizonDays?: number;
   max?: number;
+}
+
+/** Ως πόσες ημέρες μπροστά ψάχνει η «Επόμενη προθεσμία». */
+export const AHEAD_DAYS = 90;
+
+/**
+ * Η πιο κοντινή προθεσμία όταν δεν υπάρχει τίποτα για σήμερα. Βήματα ρύθμισης και
+ * γραμμές χωρίς ημερομηνία δεν είναι προθεσμίες.
+ */
+export function nextAhead(agenda: readonly AgendaItem[]): TodayAction | null {
+  const item = agenda
+    .filter(it => it.origin !== 'setup' && it.daysLeft != null && it.daysLeft >= 0 && it.daysLeft <= AHEAD_DAYS)
+    .sort((a, b) => (a.daysLeft as number) - (b.daysLeft as number))[0];
+  return item ? { kind: 'agenda', key: item.key, item, ahead: true } : null;
 }
 
 interface Ranked { a: TodayAction; overdue: boolean; days: number; money: boolean; order: number }

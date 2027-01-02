@@ -74,7 +74,7 @@ import { payFromTap } from './rentPaid'
 import { rentDeclared, rentDueThisMonth, tapLine } from '@/lib/home/rentTap'
 import AgendaPanel from './AgendaPanel'
 import TodayPanel from './TodayPanel'
-import { todayActions, monthNet } from '@/lib/home/today'
+import { todayActions, nextAhead, monthNet } from '@/lib/home/today'
 import { yoyChange, yoyDirection, yoyText, yoyTextEn } from '@/lib/home/yoy'
 import { NET_LABELS } from '@/lib/facts/labels'
 import { ActionMenu } from '@/components/ActionMenu'
@@ -109,7 +109,7 @@ import { OWNER_HOME } from './ownerHomeCopy'
 import YearFlow from './YearFlow'
 import { lastYear } from '@/lib/facts/lastYear'
 import type { LeaseSpan } from '@/lib/facts/leaseYear'
-import { ownerFour, ownerFourText, rentCells, ownShareLine, ownTaxNote } from '@/lib/home/ownerFour'
+import { ownerFour, payingEnfia, ownerFourText, rentCells, ownShareLine, ownTaxNote } from '@/lib/home/ownerFour'
 import { yearIncomeShown } from '@/lib/facts/shownRent'
 import { isTabPurchasable } from '@/lib/billing/entitlements'
 import { fe as feMoney, grDate } from '@/lib/core/format'
@@ -1142,9 +1142,13 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // ═══ ΤΑ ΤΕΣΣΕΡΑ ΤΟΥ ΑΠΛΟΥ ΧΩΡΟΥ (lib/home/ownerFour.ts) ═══════════════════
   // Από τις ΙΔΙΕΣ τιμές με την υπόλοιπη οθόνη: ο ΕΝΦΙΑ του `enfiaYear`, ο φόρος
   // του `propertyRentTax` (το `estTax` του καθαρού), τα ενοίκια του `rentIncome`.
+  const enfiaPaying = payingEnfia(enfiaYear(enfiaSettings, year - 1, enfiaFacts), enfiaNow, todayAthens);
   const four = ownerFour({
     year, today: todayAthens, let: isLet(prop), shortTerm: isShortTerm(prop),
-    enfia: { annual: enfiaNow.annual, instalments: enfiaNow.instalments, source: enfiaNow.inUse.source },
+    enfia: {
+      annual: enfiaPaying.annual, instalments: enfiaPaying.instalments, source: enfiaPaying.inUse.source,
+      year: enfiaPaying.year, unissued: enfiaPaying === enfiaNow && !enfiaNow.datesConfirmed,
+    },
     rentTax: estTax, ownTax, strBusiness: noTax,
     // ΤΙ ΜΠΗΚΕ ΕΙΝΑΙ Ο,ΤΙ ΚΑΤΑΓΡΑΦΗΚΕ. Χωρίς καμία δόση το «ως σήμερα» του κοινού υπολογισμού είναι
     // υπόθεση (μίσθωμα επί μήνες): έγραφε «Ενοίκια που μπήκαν 8.400,00€» σε μίσθωση που αρχίζει του χρόνου.
@@ -1160,6 +1164,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Ο,τι δείχνει η αρχική (κελί και βήμα) δεν ξαναλέγεται στην πλήρη εικόνα.
   const tileTap = simple && rentTap && today.some(a => a.key === `rent:${rentTap.id}`) ? rentTap : null;
   const nextAction = today.filter(a => !tileTap || a.key !== `rent:${tileTap.id}`).slice(0, 1);
+  // ΟΤΑΝ ΔΕΝ ΤΡΕΧΕΙ ΤΙΠΟΤΑ, Η ΕΠΟΜΕΝΗ ΠΡΟΘΕΣΜΙΑ (02/01/2027). Η οθόνη έλεγε «Όλα εντάξει
+  // για σήμερα» τις μισές ημέρες του χρόνου, με προθεσμία λίγες εβδομάδες μπροστά.
+  const ahead = simple && nextAction.length === 0 ? nextAhead(agendaFull) : null;
   const shownOnHome = new Set([...(tileTap ? [`rent:${tileTap.id}`] : []), ...nextAction.map(a => a.key)]);
   const restToday = simple ? today.filter(a => !shownOnHome.has(a.key)) : today;
   const HC = OWNER_HOME[EO ? 'en' : 'el'];
@@ -1283,7 +1290,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           meter={<HomeYearReady userId={userId} properties={properties} refreshKey={yearKey} justPaid={justPaid}
             profileType={profileType} legalForm={legalForm} hasLoan={loans.length > 0} onFix={fixReady} currentId={prop.id} attention={false} />}
           sendLabel={EO ? EO.accountantSend : ACCOUNTANT_SEND_LABEL} onSend={() => { onNavigate('accounting'); focusPackSend(); }}
-          nextTitle={HC.next}
+          nextTitle={ahead ? HC.ahead : HC.next}
           rentAction={tileTap ? (
             <>
               <span className="oh-act-l"><span>{tileTapLabel}</span><span>{feMoney(tileTap.amount)}</span></span>
@@ -1292,7 +1299,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
               </Btn>
             </>
           ) : null}
-          next={<TodayPanel title={HC.next} net={null} month={month} actions={nextAction} incomplete={failedReads.length > 0}
+          next={<TodayPanel title={ahead ? HC.ahead : HC.next} net={null} month={month} actions={ahead ? [ahead] : nextAction} incomplete={failedReads.length > 0}
             onNavigate={onNavigate} onRentPaid={() => { void payTap(); }} onRentDetails={() => setReceivingRent('tap')}
             onRentLate={() => setReceivingRent('cash')} onDone={markAgendaDone} />}
           extra={readStatus(prop) === 'rent_long' && tenantFull ? <InviteTenant propertyId={prop.id} userId={userId} address={prop.address} /> : null}

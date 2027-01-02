@@ -71,8 +71,10 @@ export default function OwnerHome({ title, text, rents, share, onOpen, meter, se
   actions?: ReactNode;
 }) {
   const cells: { key: FourCellKey; c: FourText[FourCellKey] }[] = [
+    // ΠΡΩΤΑ ΤΑ ΧΡΗΜΑΤΑ ΠΟΥ ΜΠΑΙΝΟΥΝ ΚΑΘΕ ΜΗΝΑ, μετά όσα φεύγουν μία φορά τον χρόνο.
+    ...(rents ? [{ key: 'rent' as const, c: text.rent }] : []),
     { key: 'enfia', c: text.enfia },
-    ...(rents ? [{ key: 'tax' as const, c: text.tax }, { key: 'rent' as const, c: text.rent }] : []),
+    ...(rents ? [{ key: 'tax' as const, c: text.tax }] : []),
   ];
   return (
     <>
@@ -106,15 +108,15 @@ export default function OwnerHome({ title, text, rents, share, onOpen, meter, se
             );
           })}
         </ul>
-        <div className="oh-acct">
-          <div className="oh-acct-meter" aria-label={meterLabel} role="group">{meter}</div>
-          <Btn variant="primary" className="oh-send" onClick={onSend}>{sendLabel}</Btn>
-        </div>
       </section>
       <section className="oh-next" aria-label={nextTitle}>
         {next}
         {extra && <div className="oh-extra">{extra}</div>}
       </section>
+      <div className="oh-acct">
+        <div className="oh-acct-meter" aria-label={meterLabel} role="group">{meter}</div>
+        <Btn variant="primary" className="oh-send" onClick={onSend}>{sendLabel}</Btn>
+      </div>
     </>
   );
 }

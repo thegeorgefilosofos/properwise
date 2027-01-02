@@ -10,6 +10,7 @@
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { CATEGORY_EN, categoryEn } from '@/lib/i18n/en/app/categories';
 import { MONTHS_EN, monthYearEn } from '@/lib/i18n/en/dates';
+import { scanWord, scanChoice } from '@/lib/i18n/scanWords';
 
 const f = APP_FMT;
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
@@ -23,6 +24,10 @@ const monthOf = (key: string, refYear?: number) => {
 
 /** Η σάρωση εγγράφου (DocumentScan): η πρώτη οθόνη, τα μηνύματα και η επιτυχία. */
 const SCAN_EN = {
+  /** Πεδία, είδη, κατηγορίες και ερωτήσεις της φόρμας, από το ελληνικό σχήμα (scanWords.ts). */
+  word: scanWord,
+  choice: scanChoice,
+  failed: (f: readonly string[]) => `Not updated: ${f.map(scanWord).join(', ')}. Try again from that tab.`,
   intro: 'Take a photo of a bill, receipt, lease, title deed, insurance policy or ENFIA notice (Greece’s annual property tax), or upload it. We suggest where it goes and you confirm.',
   introBulk: 'You don’t have a property yet to file a document under. From form E9 or the ENFIA assessment on myAADE, all your properties come in at once.',
   photo: ['Take a photo', 'With the device camera'],

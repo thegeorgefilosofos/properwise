@@ -1,7 +1,8 @@
 // Τεστ για τα τέσσερα της αρχικής του ιδιοκτήτη: ΕΝΦΙΑ, φόρος ενοικίων, ενοίκια, λογιστής.
 // Τα ποσά των παραδειγμάτων είναι είσοδοι· ό,τι ελέγχεται είναι το πώς διαβάζονται.
-import { ownerFour, ownerFourText, rentCells, leaseMonthsIn, ownShareLine } from './ownerFour'
+import { ownerFour, payingEnfia, ownerFourText, rentCells, leaseMonthsIn, ownShareLine } from './ownerFour'
 import { fe, grDate } from '../core/format'
+import { enfiaYear, ENFIA_DEFAULTS } from '../facts/enfia'
 
 let passed = 0, failed = 0
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -111,6 +112,21 @@ ok('συνιδιοκτησία: το μερίδιο σε μία γραμμή', o
 ok('το ίδιο στα αγγλικά, χωρίς φόρο', ownShareLine(33.33, 300, null, fe, true) === `Your 33.33%: income ${fe(99.99)}`)
 
 ok('κανένα κείμενο δεν λέει «βοηθός»', JSON.stringify(t).indexOf('βοηθ') < 0)
+
+// ── Ιανουάριος: οι δύο τελευταίες δόσεις του περσινού είναι αυτό που χρωστά ──
+{
+  const prev = enfiaYear(ENFIA_DEFAULTS, 2026, { stored: 300 }), now = enfiaYear(ENFIA_DEFAULTS, 2027, { stored: 300 })
+  const cell = (today: string) => {
+    const e = payingEnfia(prev, now, today)
+    const four = ownerFour({ ...base, year: 2027, today, enfia: { annual: e.annual, instalments: e.instalments, source: e.inUse.source, year: e.year, unissued: e === now && !now.datesConfirmed } })
+    return ownerFourText(four, { year: 2027, fe, date: grDate }).enfia
+  }
+  const JAN = '2027-01-02', FEB = '2027-02-10', MAR = '2027-03-20'
+  ok('02/01: ο περσινός ΕΝΦΙΑ με τη δόση του Ιανουαρίου', cell(JAN).title === 'ΕΝΦΙΑ 2026' && cell(JAN).note === '11η δόση 29/01/2027 · 25,00€')
+  ok('10/02: η τελευταία δόση του περσινού', cell(FEB).title === 'ΕΝΦΙΑ 2026' && cell(FEB).note.startsWith('12η δόση 26/02/2027'))
+  const mar = cell(MAR)
+  ok('20/03: ο νέος ΕΝΦΙΑ, χωρίς να λέει φετινό ένα ποσό που γράφτηκε πριν', mar.title === 'ΕΝΦΙΑ 2027' && (now.datesConfirmed || mar.note.startsWith('Με το τελευταίο ποσό · ')))
+}
 
 console.log(`home/ownerFour.test.ts: ${passed} passed, ${failed} failed`)
 if (failed > 0) process.exit(1)

@@ -54,6 +54,6 @@ export const avatar = (name: string, size: number) => (
 // εφαρμογής, σε πιο σφιχτή πυκνότητα — ένα συστατικό, δύο πυκνότητες, όχι δύο
 // συστατικά. Η ετικέτα κρατά δύο γραμμές όταν το πλακίδιο στενεύει, οπότε τα
 // νούμερα μένουν σε ευθεία όποιο κι αν είναι το μήκος των λέξεων.
-export const statTile = (label: string, value: React.ReactNode, opts?: { title?: string }) => (
-  <Tile compact label={label} value={String(value ?? '')} title={opts?.title} />
+export const statTile = (label: string, value: React.ReactNode, opts?: { title?: string; sub?: string }) => (
+  <Tile compact sub={opts?.sub} label={label} value={String(value ?? '')} title={opts?.title} />
 );

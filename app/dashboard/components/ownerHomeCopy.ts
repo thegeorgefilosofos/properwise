@@ -9,6 +9,8 @@ export interface OwnerHomeCopy {
   /** Το όνομα της ομάδας του μετρητή, για τον αναγνώστη οθόνης. */
   meter: string;
   next: string;
+  /** Ο τίτλος της ίδιας γραμμής όταν δεν τρέχει τίποτα και δείχνει μπροστά. */
+  ahead: string;
   more: string;
   /** Χωρίς ενοίκια δεν υπόσχεται πύλη ενοικιαστή. */
   moreHint: (rents: boolean) => string;
@@ -21,6 +23,7 @@ export const OWNER_HOME: Record<'el' | 'en', OwnerHomeCopy> = {
     title: y => `Η χρονιά σου, ${y}`,
     meter: 'Ο φάκελος για τον λογιστή',
     next: 'Επόμενο βήμα',
+    ahead: 'Επόμενη προθεσμία',
     more: 'Όλη η εικόνα του ακινήτου',
     moreHint: r => `Καθαρό της χρονιάς, ταμείο, πρόβλεψη 12\u00a0μηνών${r ? ', myDATA, πύλη ενοικιαστή' : ''}`,
     paid: 'Πληρώθηκε',
@@ -29,6 +32,7 @@ export const OWNER_HOME: Record<'el' | 'en', OwnerHomeCopy> = {
     title: y => `Your year, ${y}`,
     meter: 'Your file for the accountant',
     next: 'Next step',
+    ahead: 'Next deadline',
     more: 'The full picture of the property',
     moreHint: r => `Net for the year, cash, 12-month forecast${r ? ', myDATA, tenant portal' : ''}`,
     paid: 'Paid',

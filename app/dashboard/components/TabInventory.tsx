@@ -38,6 +38,7 @@ import { calcCurrentValue, calcDepreciationPct, calcYearsLeft, calcAgeDisplay, c
 import { DOCS_BUCKET } from './inventory/storage'
 import { itemPayload } from './inventory/payload'
 import { InfoHint } from './InfoHint'
+import { Dots } from '@/components/DotRow'
 import { EnergyBadge, DepBar, ReplacementHint, InlineConditionEdit, OverflowMenu, SelectBox, BulkPicker, QRModal, IconEdit, IconRepair, IconQR, IconCal, IconTrash, type OverflowAction } from './inventory/Bits'
 import { ItemFormModal } from './inventory/ItemFormModal'
 import { RepairModal } from './inventory/RepairModal'
@@ -413,7 +414,7 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
           action={items.length===0?<Btn variant="primary" onClick={onAdd}>{IV ? IV.newItem : 'Νέο αντικείμενο'}</Btn>:undefined}
         />
       ):viewMode==='grid'?(
-        <div className="ds-objects">
+        <div className="ds-objects inv-grid">
           {filtered.map(item=>{
             const curVal=calcCurrentValue(item); const depPct=calcDepreciationPct(item); const left=calcYearsLeft(item)
             // Δύο ερωτήματα, όχι ένα: «ξέρουμε πόσο κόστισε;» και «ξέρουμε πότε
@@ -425,6 +426,7 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
             const ws=item.warranty_expiry?warrantyStatus(item.warranty_expiry,IV):null
             const repl=replacementSuggestion(item)
             const sel=selected.has(item.id)
+            const selectBox=<SelectBox checked={sel} onChange={()=>toggleSel(item.id)} label={(IV ? IV.select2(item.name) : `Επιλογή ${item.name}`)}/>
             return (
               /* Η ΑΙΩΡΗΣΗ ΕΙΝΑΙ ΤΗΣ `.card`, ΟΧΙ ΔΥΟ ΧΕΙΡΙΣΤΩΝ. Το onMouseLeave έγραφε
                  `boxShadow: none` και `border-subtle`, ενώ η κάρτα αναπαύεται σε
@@ -440,36 +442,25 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
                  αναγνώστης φτάνουν από το όνομα, που είναι πλέον κουμπί. */
               <div key={item.id} role="article" aria-label={item.name} onClick={()=>selectMode?toggleSel(item.id):onEdit(item)} className="card" style={{padding:0,overflow:'hidden',display:'flex',flexDirection:'column',cursor:'pointer',...(sel?{borderColor:'var(--accent)',boxShadow:'0 0 0 1px var(--accent)'}:{})}}
               >
-                {/* ΧΩΡΙΣ ΦΩΤΟΓΡΑΦΙΑ, ΧΩΡΙΣ 118 ΕΙΚΟΝΟΣΤΟΙΧΕΙΑ ΚΕΝΟΥ. Ενα αχνό εικονίδιο σε
-                    γκρι κουτί έπιανε το μισό ύψος της κάρτας και δεν έλεγε τίποτα·
-                    χωρίς εικόνα μένει λωρίδα που κρατά μόνο τα χειριστήρια. */}
-                <div style={{height:displayPhoto?118:48,background:displayPhoto?'var(--bg-elevated)':'transparent',position:'relative',overflow:'hidden',flexShrink:0}}>
-                  {displayPhoto
-                    ?(photoSrc&&<RuntimeImg src={photoSrc} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>)
-                    :null}
+                {/* ΧΩΡΙΣ ΦΩΤΟΓΡΑΦΙΑ ΔΕΝ ΥΠΑΡΧΕΙ ΖΩΝΗ ΕΙΚΟΝΑΣ (02/01/2027). Η λωρίδα των 48 με την
+                    κατάσταση αιωρούμενη πάνω από το όνομα έμοιαζε με κεφαλίδα χωρίς τίτλο
+                    και κάθε αντικείμενο έπιανε 170 στο κινητό. Χωρίς εικόνα τα χειριστήρια
+                    κάθονται στις γραμμές τους: το μενού δίπλα στο ποσό, η κατάσταση κάτω. */}
+                {displayPhoto&&<div style={{height:118,background:'var(--bg-elevated)',position:'relative',overflow:'hidden',flexShrink:0}}>
+                  {photoSrc&&<RuntimeImg src={photoSrc} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>}
                   {selectMode
-                    ?<div style={{position:'absolute',top:8,left:8,background:'var(--scrim-media)',borderRadius: T.radius.chip,padding: 4}} onClick={e=>e.stopPropagation()}><SelectBox checked={sel} onChange={()=>toggleSel(item.id)} label={(IV ? IV.select2(item.name) : `Επιλογή ${item.name}`)}/></div>
-                    :<>
-                      <div style={{position:'absolute',left:8,display:'flex',alignItems:'center',...(displayPhoto?{top:8}:{top:0,bottom:0})}} onClick={e=>e.stopPropagation()}>
-                        <InlineConditionEdit item={item} onUpdate={onUpdateCondition}/>
-                      </div>
-                      <div style={{position:'absolute',right:8,display:'flex',alignItems:'center',...(displayPhoto?{top:8}:{top:0,bottom:0})}}>
-                        <OverflowMenu dark actions={itemActions(item)}/>
-                      </div>
-                    </>}
-                  {(item.energy_class||photos.length>1)&&<div style={displayPhoto?{position:'absolute',bottom:8,left:8,display:'flex',gap:4,alignItems:'center'}:{position:'absolute',top:'50%',right:48,transform:'translateY(-50%)',display:'flex',gap:4,alignItems:'center'}}>
-                    {item.energy_class&&<EnergyBadge cls={item.energy_class}/>}
-                    {photos.length>1&&<span style={{padding:'2px 6px',borderRadius: T.radius.xs,background:'var(--scrim-media)',color:'var(--on-media)',fontSize: 'var(--fs-xs)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>+{photos.length-1}</span>}
-                  </div>}
-                </div>
-                <div style={{padding:displayPhoto?'12px 16px 16px':'0 16px 16px',display:'flex',flexDirection:'column',gap:8,flex:1}}>
+                    ?<div style={{position:'absolute',top:8,left:8,background:'var(--scrim-media)',borderRadius: T.radius.chip,padding: 4}} onClick={e=>e.stopPropagation()}>{selectBox}</div>
+                    :<div style={{position:'absolute',top:8,right:8}}><OverflowMenu dark actions={itemActions(item)}/></div>}
+                  {photos.length>1&&<span style={{position:'absolute',bottom:8,left:8,padding:'2px 6px',borderRadius: T.radius.xs,background:'var(--scrim-media)',color:'var(--on-media)',fontSize: 'var(--fs-xs)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>+{photos.length-1}</span>}
+                </div>}
+                <div className="inv-card">
                   {/* Ονομα και ποσό σε ΜΙΑ γραμμή βάσης (σύστημα «Χαρτί»): με
                       `flex-start` το 16άρι όνομα καθόταν 4 εικονοστοιχεία πιο χαμηλά
                       από το ποσό δίπλα του. */}
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:12}}>
-                    <div style={{minWidth:0}}>
+                  <div className="inv-card-top">
+                    {selectMode&&!displayPhoto&&<span onClick={e=>e.stopPropagation()}>{selectBox}</span>}
+                    <div className="inv-card-id">
                       <button type="button" className="po-box po-card-name po-elide" onClick={e=>{e.stopPropagation();if(selectMode)toggleSel(item.id);else onEdit(item)}}>{item.name}</button>
-                      <p className="po-elide" style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{show.inv(item.category)}{item.room?` · ${show.inv(item.room)}`:''}</p>
                     </div>
                     {/* ΤΟ «0,00€» ΕΦΥΓΕ ΑΠΟ ΤΗ ΘΕΣΗ ΤΗΣ ΑΠΑΝΤΗΣΗΣ. Ενα αντικείμενο
                         χωρίς δηλωμένη τιμή αγοράς δεν αξίζει μηδέν: δεν ξέρουμε πόσο
@@ -488,18 +479,20 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
                       ? <p style={{fontSize:14,fontFamily:T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:700,color:'var(--text-primary)',lineHeight:1.2,flexShrink:0}}>{fe(curVal)}</p>
                       : <p style={{fontSize: 'var(--fs-note)',fontFamily:T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-tertiary)',lineHeight:1.2,flexShrink:0}}>{IV ? IV.purchase : 'Αγορά '}{fe(curVal)}</p>
                     )}
+                    {!displayPhoto&&!selectMode&&<OverflowMenu actions={itemActions(item)}/>}
                   </div>
+                  <p className="inv-card-meta"><Dots>{show.inv(item.category)}{item.room?` · ${show.inv(item.room)}`:''}</Dots></p>
                   <DepBar pct={depPct} left={left} hasData={hasDate} hasValue={hasValue} compact/>
-                  {/* Η ΣΕΙΡΑ ΜΟΝΟ ΟΤΑΝ ΕΧΕΙ ΚΑΤΙ (αισθητική 95, 21/12/2026): άδεια κρατούσε
-                      23 εικονοστοιχεία αέρα στο κάτω μέρος κάθε κάρτας χωρίς εγγύηση. */}
-                  {(repl.suggested||ws||mc>0)&&<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,minHeight:15}}>
-                    <div style={{minWidth:0,overflow:'hidden'}}>
-                      {repl.suggested
-                        ?<ReplacementHint item={item} compact/>
-                        :ws&&<span style={{fontSize: 'var(--fs-xs)',color:ws.color,fontFamily:T.font.sans}}>{IV ? IV.warranty : 'Εγγύηση '}{ws.label}</span>}
-                    </div>
-                    {mc>0&&<span title={IV ? IV.estimatedElectricityCostPer : 'Εκτιμώμενο κόστος ρεύματος ανά μήνα'} style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap',flexShrink:0}}>{fe(mc)}{IV ? IV.month : '/μήνα'}</span>}
-                  </div>}
+                  {/* ΤΟ ΠΟΔΙ: η κατάσταση αριστερά, ό,τι άλλο ξέρουμε δεξιά. Η ενεργειακή κλάση
+                      λέγεται με τη λέξη της: σκέτο «A» δεν σήμαινε τίποτα. */}
+                  <div className="inv-card-foot">
+                    {!selectMode&&<span onClick={e=>e.stopPropagation()}><InlineConditionEdit item={item} onUpdate={onUpdateCondition}/></span>}
+                    {repl.suggested
+                      ?<ReplacementHint item={item} compact/>
+                      :ws&&<span style={{color:ws.color}}>{IV ? IV.warranty : 'Εγγύηση '}{ws.label}</span>}
+                    {item.energy_class&&<span>{IV ? IV.classOf(item.energy_class) : `Κλάση ${item.energy_class}`}</span>}
+                    {mc>0&&<span title={IV ? IV.estimatedElectricityCostPer : 'Εκτιμώμενο κόστος ρεύματος ανά μήνα'}>{fe(mc)}{IV ? IV.month : '/μήνα'}</span>}
+                  </div>
                 </div>
               </div>
             )
@@ -808,7 +801,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
     if(error){notifyError((IV && X ? X.failed(IV.theWarrantyReminderWasn, error) : failed('Η υπενθύμιση εγγύησης δεν προστέθηκε', error)));return false}
     // ΗΤΑΝ notifyError: μήνυμα ΕΠΙΤΥΧΙΑΣ σε κόκκινο toast. Ο χρήστης νόμιζε ότι απέτυχε
     // και το ξαναπατούσε, φτιάχνοντας διπλές εγγραφές ημερολογίου.
-    notifyOk((IV ? IV.warrantyReminderAddedTo(item.name) : `Προστέθηκε υπενθύμιση εγγύησης στο ημερολόγιο για «${item.name}».`))
+    notifyOk((IV ? IV.warrantyReminderAddedTo(item.name) : `Υπενθύμιση εγγύησης στο ημερολόγιο για «${item.name}».`))
     return true
   }
   // Ιδιωτικό bucket: μία υπογραφή για όλες τις φωτογραφίες των καρτών

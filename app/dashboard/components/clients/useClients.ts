@@ -67,7 +67,8 @@ export function useClients({ userId, openPropertyId }: ClientsProps) {
   const [search, setSearch] = useState('');
   const [undeclaredOnly, setUndeclaredOnly] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
-  const [reportYear, setReportYear] = useState(new Date().getFullYear());
+  /** Το έτος που διάλεξε ο χρήστης· χωρίς επιλογή το βρίσκει η οθόνη από τις διαμονές. */
+  const [reportYear, setReportYear] = useState<number | null>(null);
   const [reportYearMenu, setReportYearMenu] = useState(false);
   // ΟΙ ΥΠΟΒΟΛΕΣ ΚΟΥΒΑΛΟΥΝ ΤΟΝ ΠΕΛΑΤΗ ΤΟΥΣ. Πριν κρατούσαμε σκέτη λίστα και ένα
   // effect την άδειαζε σε κάθε αλλαγή πελάτη — δηλαδή το «άδειο» ήταν
@@ -279,8 +280,8 @@ export function useClients({ userId, openPropertyId }: ClientsProps) {
     return [
       {
         label: (G ? G.guests : 'Επισκέπτες'),
-        value: String(clients.length),
-        sub: tot.count > 0 ? (G ? G.inTotal(tot.count, plural(tot.count)) : `${tot.count} ${plural(tot.count)} συνολικά`) : (G ? G.noBookingsRecorded : 'Καμία καταχωρημένη κράτηση'),
+        value: fn(clients.length),
+        sub: tot.count > 0 ? (G ? G.inTotal(tot.count, plural(tot.count)) : `${fn(tot.count)} ${plural(tot.count)} συνολικά`) : (G ? G.noBookingsRecorded : 'Καμία καταχωρημένη κράτηση'),
       },
       {
         // ΕΚΤΙΜΗΣΗ ΔΕΝ ΛΕΓΕΤΑΙ «ΔΗΛΩΤΕΑ». Με διαμονές χωρίς οριστικό ποσό το
@@ -293,10 +294,10 @@ export function useClients({ userId, openPropertyId }: ClientsProps) {
       },
       {
         label: (G ? G.undeclaredStays : 'Αδήλωτες διαμονές'),
-        value: String(tot.undeclared),
+        value: fn(tot.undeclared),
         // Μετρά όσες τελείωσαν· οι επερχόμενες λέγονται δίπλα, όχι μέσα στο νούμερο.
         sub: tot.upcoming > 0
-          ? (G ? G.notDeclaredUpcoming(tot.upcoming) : `Χωρίς δήλωση στην ΑΑΔΕ · +${tot.upcoming} ${tot.upcoming === 1 ? 'επερχόμενη' : 'επερχόμενες'}`)
+          ? (G ? G.notDeclaredUpcoming(tot.upcoming) : (tot.upcoming === 1 ? 'Χωρίς τη μία επερχόμενη' : `Χωρίς τις ${fn(tot.upcoming)} επερχόμενες`))
           : (G ? G.notDeclaredInThe : 'Χωρίς δήλωση στο μητρώο της ΑΑΔΕ'),
         // ═══ ΟΥΤΕ ΚΟΚΚΙΝΟ ΟΥΤΕ ΚΙΤΡΙΝΟ: ΤΟ ΓΚΡΙ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ═══════════════
         // Πρώτα ήταν κόκκινο, δηλαδή «κάτι έσπασε» με το χρώμα που αλλού
@@ -313,7 +314,7 @@ export function useClients({ userId, openPropertyId }: ClientsProps) {
       },
       {
         label: (G ? G.nights4 : 'Νύχτες'),
-        value: String(tot.nights),
+        value: fn(tot.nights),
         sub: tot.count > 0 ? (G ? G.averageLengthNights(fn(tot.nights / tot.count, 1)) : `Μέση διάρκεια ${fn(tot.nights / tot.count, 1)} νύχτες`) : (G ? G.noNightsYet : 'Χωρίς νύχτες ακόμη'),
       },
     ];
