@@ -3187,6 +3187,9 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
    `.card-row` είναι για κάρτες με τίτλο και κείμενο, που κάτω από 300
    εικονοστοιχεία γίνονται αστήλωτες: εκεί τρεις στήλες είναι το ανώτατο.
    ══════════════════════════════════════════════════════════════════════════ */
+/* ΤΡΙΑ ΠΕΔΙΑ ΣΕ ΔΥΟ ΣΤΗΛΕΣ: το τρίτο παίρνει όλη τη σειρά αντί να μένει μισό
+   (Ασφάλεια: ασφαλιστής, τηλέφωνο, ανανέωση στα 428 και 440, 02/01/2027). */
+@media (max-width: 640px) { .last-full > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .tile-row { display: grid; gap: 10px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .tile-row > :last-child:nth-child(5n + 1) { grid-column: 1 / -1; }
 @media (max-width: 1100px) {
@@ -10546,7 +10549,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .ct-add-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ct-add-chips > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .chip-fill { gap: 6px; }
-  .chip-fill > .po-chip.po-chip { flex: 1 1 auto; justify-content: center; padding-inline: 4px !important; gap: 5px !important; }
+  .chip-fill > .po-chip.po-chip { flex: 1 1 auto; justify-content: center; padding-inline: 4px !important; gap: 4px !important; }
   .chip-fill > .po-chip > svg { display: none; }
 }
 @media (max-width: 340px) { .chip-fill > .po-chip.po-chip { flex-basis: calc(50% - 3px); } }

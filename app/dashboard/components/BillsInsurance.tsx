@@ -848,7 +848,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
                 {CONTENTS_ONLY_NOTE}
               </p>
             )}
-            <div style={g4}>
+            <div className="last-full" style={g4}>
               <TextInput   label={insCompany?.agent_label || 'Ασφαλιστής'} value={insAgentName}    onChange={v => u({ insAgentName: v })}    placeholder="Ονοματεπώνυμο"/>
               <TextInput   label="Τηλέφωνο ασφαλιστή"                      value={insAgentPhone}   onChange={v => u({ insAgentPhone: v })}   placeholder="69xxxxxxxx"/>
               <DatePicker  label="Ημερομηνία ανανέωσης"                     value={insRenewalDate}  onChange={v => u({ insRenewalDate: v })}/>
