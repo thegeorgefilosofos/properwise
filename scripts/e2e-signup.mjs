@@ -156,6 +156,56 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
   await ctx.close();
 }
 
+// ── ΑΠΟ ΟΠΟΥΔΗΠΟΤΕ ΚΑΙ ΑΝ ΕΡΧΕΤΑΙ, ΤΕΛΕΙΩΝΕΙ ΕΚΕΙ (02/01/2027) ─────────────────
+// Κάθε εφαρμογή απ' όπου μοιράζουμε σύνδεσμο, ως το τέλος: email, κλείσιμο του
+// παραθύρου για τον κωδικό, ίδιος σύνδεσμος ξανά, κωδικός, μέσα. Καμία δεν επιτρέπεται
+// να δείξει το κουμπί της Google (εκεί απαντά 403) ούτε να ζητήσει έξοδο από την εφαρμογή.
+{
+  const A = 'Mozilla/5.0 (Linux; Android 14; SM-S911B; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0 Mobile Safari/537.36';
+  const I = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+  const SAF = `${I.replace('Mobile', 'Version/18.0 Mobile')} Safari/604.1`;
+  const FROM = [
+    ['Facebook, iPhone', `${I} [FBAN/FBIOS;FBAV/470.0.0.40.109;FBDV/iPhone14,5]`, true],
+    ['Facebook, Android', `${A} [FB_IAB/FB4A;FBAV/480.0.0.0;]`, true],
+    ['Instagram story ή Linktree, iPhone', `${I} Instagram 350.0.0.30.94`, true],
+    ['Instagram story ή Linktree, Android', `${A} Instagram 350.0.0.43.109 Android`, true],
+    ['LinkedIn, iPhone', `${I} [LinkedInApp]/9.30.1`, true],
+    ['LinkedIn, Android', `${A} [LinkedInApp]/9.30.1`, true],
+    ['X, iPhone', `${I} Twitter for iPhone/10.60`, true],
+    ['TikTok, Android', `${A} musical_ly_35.1.0 BytedanceWebview`, true],
+    ['άγνωστη εφαρμογή, iPhone', I, true],
+    ['άγνωστη εφαρμογή, Android', A, true],
+    // Το YouTube και το Viber ανοίγουν συχνά τον κανονικό περιηγητή: εκεί η Google δουλεύει.
+    ['YouTube προς Safari', SAF, false],
+    ['YouTube προς Chrome', A.replace('; wv', '').replace('Version/4.0 ', ''), false],
+  ];
+  for (const [name, ua, inside] of FROM) {
+    const ctx = await browser.newContext({ userAgent: ua, viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
+    let p = await ctx.newPage();
+    const open = async () => { await p.goto(pathToFileURL(PAGE).href); };
+    await open();
+    await p.waitForSelector('#su-email');
+    if (inside) await p.waitForSelector('[role="note"]', { timeout: 4000 }).catch(() => null);
+    check(`${name}: το κουμπί της Google ${inside ? 'δεν υπάρχει' : 'υπάρχει'}`, await p.getByText('Συνέχεια με Google').count() === (inside ? 0 : 1));
+    const b = await p.locator('form button[type="submit"]').boundingBox();
+    check(`${name}: το κουμπί φαίνεται χωρίς κύλιση σε μικρό κινητό`, !!b && b.y + b.height <= 640, JSON.stringify(b));
+    await p.locator('#su-email').fill('maria@gmail.com');
+    await p.locator('form button[type="submit"]').click();
+    await p.waitForSelector('#email-code', { timeout: 4000 }).catch(() => null);
+    await p.close();
+    p = await ctx.newPage();
+    await open();
+    const back = await p.waitForSelector('#email-code', { timeout: 4000 }).then(() => true).catch(() => false);
+    check(`${name}: το παράθυρο που έκλεισε ξανανοίγει στον κωδικό`, back);
+    if (back) await p.locator('#email-code').fill('123456');
+    const inNow = await p.waitForFunction(() => (window.__funnel ?? []).some(c => c.p_step === 'continued'), null, { timeout: 4000 }).then(() => true).catch(() => false);
+    check(`${name}: η εγγραφή τελειώνει στην ίδια εφαρμογή`, inNow);
+    await p.waitForTimeout(150);
+    check(`${name}: το email δεν μένει στη συσκευή μετά την εγγραφή`, await p.evaluate(() => localStorage.getItem('pw-code-wait')) === null);
+    await ctx.close();
+  }
+}
+
 // ── Ο ΑΝΩΝΥΜΟΣ ΕΠΙΣΚΕΠΤΗΣ: ΧΩΡΙΣ ΣΥΝΕΔΡΙΑ, Ο ΠΕΛΑΤΗΣ ΔΕΝ ΦΟΡΤΩΝΕΙ ─────────────
 // Το `mayHaveSession()` απαντά «όχι» (lib/supabase/lazy.ts) και το effect της
 // σελίδας βγαίνει νωρίς. Ό,τι η σελίδα έκανε ΧΩΡΙΣ χρήστη πρέπει να γίνεται

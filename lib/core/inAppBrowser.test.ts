@@ -31,6 +31,9 @@ ok('LinkedIn', inAppBrowser(LINKEDIN_ANDROID)?.app === 'LinkedIn');
 ok('TikTok', inAppBrowser(TIKTOK)?.app === 'TikTok');
 ok('το Threads δεν λέγεται Instagram', inAppBrowser(THREADS)?.app === 'Threads');
 ok('γενικό webview του Android', inAppBrowser(WEBVIEW)?.where === 'την εφαρμογή');
+const WEBVIEW_IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+ok('γενικό webview του iPhone, με κουμπί προς Safari', inAppBrowser(WEBVIEW_IOS)?.where === 'την εφαρμογή' && inAppBrowser(WEBVIEW_IOS)?.safari === true);
+ok('η δική μας εφαρμογή στην αρχική οθόνη δεν είναι webview', inAppBrowser(WEBVIEW_IOS, true) === null);
 ok('η φράση έχει άρθρο', inAppBrowser(IG_IOS)?.where === 'το Instagram');
 
 ok('ο Safari δεν είναι ενσωματωμένος', inAppBrowser(SAFARI) === null);

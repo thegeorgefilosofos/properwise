@@ -26,13 +26,14 @@ import { countSignupStep } from '@/lib/analytics/signupFunnel'
 
 const NEVER_CHANGES = () => () => {}
 const readUa = () => navigator.userAgent
+const installed = () => typeof navigator !== 'undefined' && (navigator as { standalone?: boolean }).standalone === true
 // Στον διακομιστή δεν υπάρχει User-Agent περιηγητή: αποδίδεται το κουμπί και
 // η οδηγία παίρνει τη θέση του μόλις φορτώσει η σελίδα.
 const serverUa = () => ''
 
 /** Ο ενσωματωμένος περιηγητής, αν υπάρχει. Στον διακομιστή πάντα `null`. */
 export function useInAppBrowser() {
-  return inAppBrowser(useSyncExternalStore(NEVER_CHANGES, readUa, serverUa))
+  return inAppBrowser(useSyncExternalStore(NEVER_CHANGES, readUa, serverUa), installed())
 }
 
 /** Μέσα σε εφαρμογή η Google δεν δουλεύει: η φόρμα του email έρχεται πρώτη (`emailFirst`). */
