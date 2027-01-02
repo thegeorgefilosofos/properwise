@@ -382,7 +382,10 @@ await each([390, 430, 768, 820, 1024, 1280, 1366, 1440, 1512, 1920], async (w, o
   }
   const r = await p.evaluate(() => {
     const shots = [...document.querySelectorAll('.hp-img')].filter(el => el.getClientRects().length)
-    if (shots.length < 4) return { bad: [`${shots.length} οθόνες της εφαρμογής αντί για 4`] }
+    // Ως τα 760 η οθόνη του λογιστή δεν δείχνεται (02/01/2027): έβγαινε κομμένη στη μέση,
+    // τέταρτο τηλέφωνο στην ίδια κύλιση. Μένουν οι τρεις της σειράς, καμία λιγότερη.
+    const want = innerWidth <= 760 ? 3 : 4
+    if (shots.length !== want) return { bad: [`${shots.length} οθόνες της εφαρμογής αντί για ${want}`] }
     const bad = []
     for (const img of shots) {
       const b = img.getBoundingClientRect()
