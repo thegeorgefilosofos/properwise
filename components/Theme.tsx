@@ -749,7 +749,7 @@ export function RecordCard({ lead, title, sub, badges, actions, tone, onOpen, op
           στήλη: αόρατες μέχρι το hover αλλά ΠΑΡΟΥΣΕΣ στη διάταξη, δηλαδή 32
           εικονοστοιχεία κενού κάτω από κάθε σειρά σημάτων που τύλιγε. Το ×
           κάθεται στη γωνία, όπου το περιμένει το χέρι και δεν σπρώχνει τίποτα. */}
-      {actions && <div className="record-card-act" style={{ position: 'absolute', top: 12, right: 12, zIndex: 1 }}>{actions}</div>}
+      {actions && <div className="record-card-act">{actions}</div>}
       {/* ΚΕΦΑΛΙΔΑ: σήμα και όνομα, κεντραρισμένα στον ίδιο άξονα. */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', paddingRight: actions ? 36 : 0 }}>
         {lead && <div style={{ flexShrink: 0 }}>{lead}</div>}

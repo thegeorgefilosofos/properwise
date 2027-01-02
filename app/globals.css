@@ -1791,7 +1791,9 @@ div:has(> div > .scan-review) { scroll-padding-bottom: 88px; }
    εισοδήματος» (242) δεν χωρά σε στήλη των 253. Εκεί μένει μία στήλη. */
 @media (max-width: 699px) { .fixed-cols.scan-head { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 821px) { .scan-review[data-preview] .fixed-cols.scan-head { grid-template-columns: minmax(0, 1fr); } }
-.record-card-act { opacity: 0; transition: opacity .15s ease; }
+.record-card-act { position: absolute; top: 12px; right: 12px; z-index: 1; opacity: 0; transition: opacity .15s ease; }
+/* Στα 320 οι ημερομηνίες της μίσθωσης έφταναν στον κύκλο του μενού: πάει στη γωνία. */
+@media (max-width: 340px) { .record-card-act { top: 2px; right: 2px; } }
 /* Οι ενέργειες του γεγονότος στο Ημερολόγιο, με τον ίδιο κανόνα: αιώρηση,
    εστίαση πληκτρολογίου μέσα στη γραμμή, ανοιχτό μενού, πάντα ορατές στην αφή. */
 .cal-ev-act { opacity: 0; transition: opacity .13s ease; }
@@ -9922,6 +9924,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .lease-path-text strong { font-size: var(--fs-base); font-weight: 600; line-height: 1.4; color: var(--text-primary); }
 .lease-path-text span { font-size: var(--fs-sm); line-height: 1.45; color: var(--text-secondary); font-variant-numeric: tabular-nums; text-wrap: pretty; }
 .lease-path-row[data-state="done"] .lease-path-text strong { font-weight: 500; }
+.lease-path-guide { display: inline-flex; align-items: center; min-height: 44px; margin-left: 32px; font-size: var(--fs-sm); font-weight: 500; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-control); }
+.lease-path-guide:hover { color: var(--text-primary); }
 /* Το ήσυχο κουμπί τραβιέται όσο το γέμισμά του, ώστε το λεκτικό του να τελειώνει
    στην ακμή του περιγράμματος του ενεργού (ίδιο με το .sp-cta). */
 .lease-path-cta { --btn-pad-x: 14px; --btn-pad: 9px var(--btn-pad-x); }

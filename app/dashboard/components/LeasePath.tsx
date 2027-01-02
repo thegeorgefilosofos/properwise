@@ -104,6 +104,7 @@ export default function LeasePath({ propertyId, userId, propType, peaExpiry, ten
           );
         })}
       </ol>
+      <a className="lease-path-guide" href={W.guide.href} target="_blank" rel="noopener">{W.guide.label}</a>
     </section>
   );
 }
