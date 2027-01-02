@@ -121,10 +121,10 @@ const SECTIONS = [
         head={['Step', 'When']}
         rows={[
           ['Energy certificate (PEA)', 'before the listing'],
-          ['Listing with the energy class', 'once you have the certificate'],
+          ['Listing', 'once you have the PEA'],
           ['Lease', 'before you give the keys'],
-          ['Handover and deposit', 'on the day of the keys'],
-          ['Lease declaration', 'by the end of the following month'],
+          ['Handover and deposit', 'with the keys'],
+          ['Declaration', 'end of the following month'],
           ['First rent', 'on the day you agreed'],
         ]}
       />

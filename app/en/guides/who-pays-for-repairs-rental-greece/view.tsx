@@ -111,12 +111,12 @@ const SECTIONS = [
           ['A pipe burst in the wall', 'owner'],
           ['Fault in the wiring', 'owner'],
           ['Damp from the roof or a wall', 'owner'],
-          ['An appliance that came with the home broke', 'owner'],
+          ['Appliance in the home', 'owner'],
           ['You broke a window or a door', 'tenant'],
-          ['You blocked the drain by mistake', 'tenant'],
-          ['An appliance you brought broke', 'tenant'],
-          ['Light bulbs, batteries and filters', 'usually the tenant'],
-          ['The damage grew because you didn’t report it', 'tenant, the extra'],
+          ['You blocked the drain', 'tenant'],
+          ['Appliance you brought', 'tenant'],
+          ['Bulbs and batteries', 'usually the tenant'],
+          ['You told the owner late', 'tenant, the extra'],
         ]}
       />
       <p className="lg-p" style={{ marginTop: 16 }}>The law has no list of appliances. The table applies the rule to the most common cases. When the cause isn’t clear, ask the technician to write it on the receipt.</p>
@@ -125,7 +125,7 @@ const SECTIONS = [
   {
     id: 'messages', over: '2. Telling the owner', title: 'What do I write to the owner?',
     body: <>
-      <p className="lg-p">Write the same day. If you wait and the damage grows, the owner may claim compensation (Article 589 of the Civil Code). Fill in the blanks and send it with photos:</p>
+      <p className="lg-p">Write the same day. If you wait and the damage grows, the owner may claim compensation (Article 589 of the Civil Code). Fill in the message and add photos:</p>
       <LegalForm label="Message from the tenant" lines={FROM_TENANT} lang="en" />
       <p className="lg-p" style={{ marginTop: 16 }}>Are you the owner? Reply in writing, with a date for the repair:</p>
       <LegalForm label="Reply from the owner" lines={FROM_OWNER} lang="en" />
